@@ -62,11 +62,18 @@ test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
     expect(hasOverflow).toBe(false);
   });
 
-  test("5-page branded public storefront journey, typo-tolerant search, hold & contact enquiry", async ({
+  test("5-page branded public storefront journey, 3D scroll showcase, typo-tolerant search & contact", async ({
     page,
   }, testInfo) => {
-    // 1. Home
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    // 1. Home + Interactive 3D Specimen Scroll Stage
     await page.goto("/s/arogya-care");
+    const stage = page.getByTestId("apothecary-3d-stage");
+    await expect(stage).toBeVisible();
+    await expect(stage).toHaveAttribute("data-beat", "0");
+    await expect(page.getByTestId("apothecary-stage-copy")).toHaveAttribute("data-side", "left");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText(/Verified Drug Licence/i)).toBeVisible();
     if (SHOT_DIR) {
@@ -75,6 +82,22 @@ test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
         fullPage: false,
       });
     }
+
+    // Scroll into the sticky 3D stage and confirm Beat transitions + Left->Right alternation + opaque tray beat
+    const stageHeight = await stage.evaluate((el) => el.getBoundingClientRect().height);
+    await page.evaluate((y) => window.scrollTo(0, y), Math.round(stageHeight * 0.42));
+    await expect(stage).toHaveAttribute("data-beat", /2|3/, { timeout: 5000 });
+    await expect(page.getByTestId("apothecary-stage-copy")).toHaveAttribute("data-side", "right");
+
+    await page.evaluate((y) => window.scrollTo(0, y), Math.round(stageHeight * 0.56));
+    await expect(stage).toHaveAttribute("data-beat", "3", { timeout: 5000 });
+    if (SHOT_DIR) {
+      await page.screenshot({
+        path: `${SHOT_DIR}/storefront-3d-packed-${testInfo.project.name}.png`,
+        fullPage: false,
+      });
+    }
+    expect(pageErrors).toEqual([]);
 
     // 2. Medicine Stock + Typo-Tolerant Search + Advisory Hold
     await page.goto("/s/arogya-care/medicines");
@@ -175,6 +198,7 @@ test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
   test("Respects prefers-reduced-motion and keyboard focusability", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/s/arogya-care");
+    await expect(page.getByTestId("apothecary-3d-stage")).toHaveAttribute("data-beat", "3");
     await page.keyboard.press("Tab");
     const focusedTag = await page.evaluate(() => document.activeElement?.tagName ?? "");
     expect(["A", "BUTTON", "INPUT"]).toContain(focusedTag);

@@ -12,8 +12,6 @@
   --accent-emerald: #0E7967;
   --accent-citrus: #C7F36B;
   --border-hairline: #D8E7DF;
-  --glass-surface: rgba(255, 255, 255, 0.78);
-  --glass-border: rgba(7, 29, 26, 0.10);
   --ease-ui-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -27,8 +25,6 @@
   --accent-emerald: #22B89B;
   --accent-citrus: #C7F36B;
   --border-hairline: #1C3C35;
-  --glass-surface: rgba(11, 31, 27, 0.80);
-  --glass-border: rgba(239, 248, 244, 0.12);
 }
 
 html {
@@ -48,11 +44,9 @@ code, pre, .font-mono {
   font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-.liquid-glass {
-  background-color: var(--glass-surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--glass-border);
+.matte-surface {
+  background-color: var(--bg-sheet);
+  border: 1px solid var(--border-hairline);
 }
 
 .tabular-nums {

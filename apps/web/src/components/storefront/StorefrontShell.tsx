@@ -80,12 +80,12 @@ export function StorefrontShell({
         </div>
       )}
 
-      {/* Restrained Liquid-Glass Header */}
+      {/* Crisp Matte Architectural Header */}
       <header
-        className="sticky top-0 z-40 border-b backdrop-blur-md"
+        className="sticky top-0 z-40 border-b"
         style={{
-          backgroundColor: isDarkTheme ? "rgba(7,29,26,0.82)" : "rgba(255,255,255,0.82)",
-          borderColor: isDarkTheme ? "rgba(239,248,244,0.12)" : "rgba(7,29,26,0.09)",
+          backgroundColor: isDarkTheme ? "#071D1A" : "#FFFFFF",
+          borderColor: isDarkTheme ? "#1E3F38" : "#D8E7DF",
         }}
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-8 h-16 flex items-center justify-between gap-4">

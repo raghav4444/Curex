@@ -2,10 +2,11 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { StatusBadge } from "@aetherrx/ui";
-import { COMPLIANCE_NOTICES, LICENCE_TYPES } from "@aetherrx/config";
+import { COMPLIANCE_NOTICES, LICENCE_TYPES, formatInrFromPaise } from "@aetherrx/config";
 import type { PublicStorefrontBundle, PublicMedicineItem } from "@/lib/tenant";
 import { LiveMedicineFinder } from "./LiveMedicineFinder";
 import { ContactEnquiryForm } from "./ContactEnquiryForm";
+import { ApothecaryScrollStage, type StageSpecimenItem } from "@/components/three/ApothecaryScrollStage";
 import { isStoreOpenNowIst } from "@/lib/storeHours";
 import {
   ShieldCheck,
@@ -44,12 +45,62 @@ export function StorefrontHomeView({
   const verifiedLicenceCount = licences.filter((l) => l.verificationStatus === "VERIFIED").length;
   const pic = pharmacists.find((p) => p.isPharmacistInCharge) ?? pharmacists[0];
 
+  const specimens: StageSpecimenItem[] =
+    featuredItems.length > 0
+      ? featuredItems.slice(0, 4).map((item, idx) => ({
+          id: item.id,
+          label: `#0${idx + 1} ${item.form}`,
+          title: `${item.name} · ${item.strength}`,
+          subtitle: `${item.brandManufacturer} · ${item.packSize}`,
+          detail: `${formatInrFromPaise(item.sellingPricePaise)} MRP · ${
+            item.prescriptionRequired ? "Prescription check required" : "OTC counter ready"
+          }`,
+          badge:
+            item.availability === "AVAILABLE"
+              ? "Available"
+              : item.availability === "LIMITED_STOCK"
+              ? "Limited Stock"
+              : item.availability === "OUT_OF_STOCK"
+              ? "Out of Stock"
+              : "Contact Store",
+          href: `${basePath}/medicines?q=${encodeURIComponent(item.name)}`,
+        }))
+      : [
+          {
+            id: "default-syrup",
+            label: "#01 Syrup",
+            title: `${store.name} Syrup Batch`,
+            subtitle: "FEFO Tracked · Verified",
+            detail: "Every bottle tracks batch number and expiry horizon cleanly.",
+            badge: "Verified",
+            href: `${basePath}/medicines`,
+          },
+          {
+            id: "default-vial",
+            label: "#02 Drops",
+            title: "Cold-Chain Vial",
+            subtitle: "2°–8°C Temperature Checked",
+            detail: "Protected sterile preparations ready for inquiry.",
+            badge: "Cold Chain",
+            href: `${basePath}/medicines`,
+          },
+        ];
+
   return (
-    <div className="mx-auto max-w-[1280px] px-4 sm:px-8 py-10 sm:py-14 space-y-20">
-      {/* Split-Stage Storefront Hero */}
-      <section className="grid lg:grid-cols-12 gap-8 items-center">
-        <div className="lg:col-span-6 space-y-6">
-          <div className="flex flex-wrap items-center gap-2">
+    <>
+      <ApothecaryScrollStage
+        eyebrowLocation={`${store.name} · ${store.city}, ${store.state}`}
+        headline={theme.heroHeadline}
+        subheadline={theme.heroSubheadline}
+        primaryCta={{ label: "Explore Medicine Stock", href: `${basePath}/medicines` }}
+        secondaryCta={{ label: "Contact Pharmacist", href: `${basePath}/contact` }}
+        primaryColor={theme.primaryColor}
+        accentColor={theme.accentColor}
+        surfaceColor={theme.surfaceColor}
+        inkColor={theme.inkColor}
+        specimens={specimens}
+        headerBadges={
+          <>
             {store.verificationStatus === "VERIFIED" ? (
               <StatusBadge tone="emerald">
                 <ShieldCheck className="h-3.5 w-3.5" />
@@ -62,150 +113,121 @@ export function StorefrontHomeView({
               <Clock className="h-3.5 w-3.5" />
               {open ? `Open · ${todayHours} IST` : `Closed · ${todayHours} IST`}
             </StatusBadge>
-          </div>
+          </>
+        }
+      />
 
-          <h1 className="text-[36px] sm:text-[48px] font-semibold tracking-[-0.025em] leading-[1.06]">
-            {theme.heroHeadline}
-          </h1>
-
-          <p className="text-[16px] sm:text-[18px] leading-[1.55] opacity-80 max-w-[46ch]">
-            {theme.heroSubheadline}
-          </p>
-
-          <div className="flex flex-wrap gap-3">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-8 py-12 sm:py-16 space-y-20">
+        {/* Instant Live Discovery (Never loads full catalog on initial render) */}
+        <section className="space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="text-[26px] font-semibold tracking-tight">
+                Check live medicine availability
+              </h2>
+              <p className="text-[14px] opacity-75">
+                Search active non-expired inventory. Exact warehouse quantities and cost data remain
+                private.
+              </p>
+            </div>
             <Link
               href={`${basePath}/medicines`}
-              className="inline-flex h-11 items-center gap-2 px-6 rounded-full text-[15px] font-medium text-white"
-              style={{ backgroundColor: theme.primaryColor }}
+              className="inline-flex items-center gap-1.5 text-[14px] font-medium hover:underline"
+              style={{ color: theme.primaryColor }}
             >
-              Explore Medicine Stock
+              Open full medicine catalog
               <ArrowUpRight className="h-4 w-4" />
             </Link>
-            <Link
-              href={`${basePath}/contact`}
-              className="inline-flex h-11 items-center gap-2 px-5 rounded-full text-[14px] font-medium border border-current/20 hover:bg-black/5"
-            >
-              Contact Pharmacist
-            </Link>
           </div>
-        </div>
 
-        <div className="lg:col-span-6">
-          <div className="rounded-[28px] border border-black/10 dark:border-white/10 p-2 bg-white/60 dark:bg-white/5">
-            <div className="relative aspect-[16/10] rounded-[22px] overflow-hidden">
+          <LiveMedicineFinder
+            storeSlug={store.slug}
+            categories={categories}
+            initialItems={featuredItems}
+            compactMode
+          />
+        </section>
+
+        {/* Featured Categories + Trust Snapshot */}
+        {!theme.hiddenSections.includes("categories") && categories.length > 0 && (
+          <section className="space-y-5">
+            <h2 className="text-[24px] font-semibold tracking-tight">Therapeutic Departments</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              {categories.map((cat) => (
+                <Link
+                  key={cat.id}
+                  href={`${basePath}/medicines?category=${encodeURIComponent(cat.slug)}`}
+                  className="rounded-2xl border border-[#D8E7DF] dark:border-[#1E3F38] bg-white dark:bg-[#0B1F1B] p-4 hover:border-[#0E7967] transition-colors text-[#071D1A] dark:text-[#EFF8F4]"
+                >
+                  <div className="font-medium text-[14px] leading-snug">{cat.name}</div>
+                  <div className="text-[12px] opacity-65 mt-1">Browse stock →</div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Storefront Architectural Showcase & Trust Summary */}
+        <section className="grid md:grid-cols-12 gap-6">
+          <div className="md:col-span-7 rounded-[24px] border border-[#D8E7DF] dark:border-[#1E3F38] bg-white dark:bg-[#0B1F1B] p-6 sm:p-8 space-y-5 text-[#071D1A] dark:text-[#EFF8F4]">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[22px] font-semibold">Statutory Trust &amp; Pharmacist Care</h2>
+              <Link
+                href={`${basePath}/licences`}
+                className="text-[13px] font-medium hover:underline"
+                style={{ color: theme.primaryColor }}
+              >
+                View Licences →
+              </Link>
+            </div>
+            <p className="text-[15px] opacity-80 leading-relaxed">{theme.aboutSection.philosophy}</p>
+            <div className="relative aspect-[16/9] rounded-2xl overflow-hidden border border-[#D8E7DF] dark:border-[#1E3F38]">
               <Image
                 src={theme.heroImageUrl || "/images/hero-apothecary.jpg"}
                 alt={store.name}
                 fill
-                priority
                 className="object-cover"
               />
             </div>
+            {pic && (
+              <div className="rounded-xl bg-[#F4FAF7] dark:bg-[#112924] p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-[12px] opacity-70">Pharmacist-in-Charge</div>
+                  <div className="font-semibold text-[15px]">
+                    {pic.fullName} · {pic.qualification}
+                  </div>
+                  <div className="text-[13px] opacity-75">
+                    {pic.stateCouncil} · Reg.{" "}
+                    <span className="font-mono">{pic.redactedRegistrationNo}</span>
+                  </div>
+                </div>
+                <StatusBadge tone={pic.verificationStatus === "VERIFIED" ? "emerald" : "amber"}>
+                  {pic.verificationStatus}
+                </StatusBadge>
+              </div>
+            )}
           </div>
-        </div>
-      </section>
 
-      {/* Instant Live Discovery (Never loads full catalog on initial render) */}
-      <section className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-[26px] font-semibold tracking-tight">
-              Check live medicine availability
-            </h2>
-            <p className="text-[14px] opacity-75">
-              Search active non-expired inventory. Exact warehouse quantities and cost data remain
-              private.
+          <div className="md:col-span-5 rounded-[24px] border border-[#D8E7DF] dark:border-[#1E3F38] bg-white dark:bg-[#0B1F1B] p-6 sm:p-8 space-y-4 text-[#071D1A] dark:text-[#EFF8F4]">
+            <h2 className="text-[22px] font-semibold">Hours &amp; Location</h2>
+            <p className="text-[14px] opacity-80">
+              {store.addressLine1}
+              {store.addressLine2 ? `, ${store.addressLine2}` : ""}
+              <br />
+              {store.city}, {store.state} {store.postalCode}
             </p>
-          </div>
-          <Link
-            href={`${basePath}/medicines`}
-            className="inline-flex items-center gap-1.5 text-[14px] font-medium hover:underline"
-            style={{ color: theme.primaryColor }}
-          >
-            Open full medicine catalog
-            <ArrowUpRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <LiveMedicineFinder
-          storeSlug={store.slug}
-          categories={categories}
-          initialItems={featuredItems}
-          compactMode
-        />
-      </section>
-
-      {/* Featured Categories + Trust Snapshot */}
-      {!theme.hiddenSections.includes("categories") && categories.length > 0 && (
-        <section className="space-y-5">
-          <h2 className="text-[24px] font-semibold tracking-tight">Therapeutic Departments</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`${basePath}/medicines?category=${encodeURIComponent(cat.slug)}`}
-                className="rounded-2xl border border-[#D8E7DF] dark:border-[#1E3F38] bg-white dark:bg-[#0B1F1B] p-4 hover:border-[#0E7967] transition-colors text-[#071D1A] dark:text-[#EFF8F4]"
-              >
-                <div className="font-medium text-[14px] leading-snug">{cat.name}</div>
-                <div className="text-[12px] opacity-65 mt-1">Browse stock →</div>
-              </Link>
-            ))}
+            <div className="space-y-1.5 text-[13px] pt-1">
+              {Object.entries(store.operatingHours).map(([day, hours]) => (
+                <div key={day} className="flex justify-between py-1 border-b border-black/5 dark:border-white/5">
+                  <span className="opacity-70">{DAY_NAMES[day] ?? day}</span>
+                  <span className="font-medium tabular-nums">{hours}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
-      )}
-
-      {/* Trust, Licence & Hours Summary */}
-      <section className="grid md:grid-cols-12 gap-6">
-        <div className="md:col-span-7 rounded-[24px] border border-[#D8E7DF] dark:border-[#1E3F38] bg-white dark:bg-[#0B1F1B] p-6 sm:p-8 space-y-4 text-[#071D1A] dark:text-[#EFF8F4]">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[22px] font-semibold">Statutory Trust &amp; Pharmacist Care</h2>
-            <Link
-              href={`${basePath}/licences`}
-              className="text-[13px] font-medium hover:underline"
-              style={{ color: theme.primaryColor }}
-            >
-              View Licences →
-            </Link>
-          </div>
-          <p className="text-[15px] opacity-80 leading-relaxed">{theme.aboutSection.philosophy}</p>
-          {pic && (
-            <div className="rounded-xl bg-[#F4FAF7] dark:bg-[#112924] p-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-[12px] opacity-70">Pharmacist-in-Charge</div>
-                <div className="font-semibold text-[15px]">
-                  {pic.fullName} · {pic.qualification}
-                </div>
-                <div className="text-[13px] opacity-75">
-                  {pic.stateCouncil} · Reg.{" "}
-                  <span className="font-mono">{pic.redactedRegistrationNo}</span>
-                </div>
-              </div>
-              <StatusBadge tone={pic.verificationStatus === "VERIFIED" ? "emerald" : "amber"}>
-                {pic.verificationStatus}
-              </StatusBadge>
-            </div>
-          )}
-        </div>
-
-        <div className="md:col-span-5 rounded-[24px] border border-[#D8E7DF] dark:border-[#1E3F38] bg-white dark:bg-[#0B1F1B] p-6 sm:p-8 space-y-4 text-[#071D1A] dark:text-[#EFF8F4]">
-          <h2 className="text-[22px] font-semibold">Hours &amp; Location</h2>
-          <p className="text-[14px] opacity-80">
-            {store.addressLine1}
-            {store.addressLine2 ? `, ${store.addressLine2}` : ""}
-            <br />
-            {store.city}, {store.state} {store.postalCode}
-          </p>
-          <div className="space-y-1.5 text-[13px] pt-1">
-            {Object.entries(store.operatingHours).map(([day, hours]) => (
-              <div key={day} className="flex justify-between py-1 border-b border-black/5 dark:border-white/5">
-                <span className="opacity-70">{DAY_NAMES[day] ?? day}</span>
-                <span className="font-medium tabular-nums">{hours}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-    </div>
+      </div>
+    </>
   );
 }
 

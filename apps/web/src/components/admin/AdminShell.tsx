@@ -174,8 +174,8 @@ export function AdminShell({
 
       {/* Main Framed Content Sheet */}
       <div className="flex-1 flex flex-col min-w-0 lg:pr-2 lg:pb-2">
-        {/* 48px Liquid-Glass Top Bar on the L-Frame */}
-        <header className="sticky top-0 z-30 h-13 px-4 lg:px-3 flex items-center justify-between gap-3 bg-[var(--bg-frame)]/85 backdrop-blur-md">
+        {/* Crisp Architectural Top Bar */}
+        <header className="sticky top-0 z-30 h-13 px-4 lg:px-3 flex items-center justify-between gap-3 bg-[var(--bg-frame)] border-b border-[var(--border-hairline)]">
           <div className="flex items-center gap-2.5">
             <button
               type="button"

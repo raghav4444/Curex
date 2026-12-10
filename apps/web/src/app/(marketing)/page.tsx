@@ -7,6 +7,7 @@ import { PLATFORM_PLANS, COMPLIANCE_NOTICES, formatInrFromPaise } from "@aetherr
 import { BrandMark, StatusBadge } from "@aetherrx/ui";
 import { ThemeLocaleBar } from "@/components/ThemeLocaleBar";
 import { MarketingLiveSandbox } from "@/components/MarketingLiveSandbox";
+import { ApothecaryScrollStage, type StageSpecimenItem } from "@/components/three/ApothecaryScrollStage";
 import {
   ArrowUpRight,
   ShieldCheck,
@@ -47,11 +48,51 @@ export default async function MarketingHomePage() {
     };
   });
 
+  const showcaseSlug = platformStats.verifiedStores[0]?.slug ?? "arogya-care";
+  const marketingSpecimens: StageSpecimenItem[] = [
+    {
+      id: "spec-amber",
+      label: "#01 Amber Syrup",
+      title: "Batch-Tracked Oral Formulations",
+      subtitle: "FEFO Engine · Auto-Expiry Gate",
+      detail: "Every bottle tracks procurement batches and removes expired units from storefront visibility automatically.",
+      badge: "FEFO Active",
+      href: `/s/${showcaseSlug}/medicines`,
+    },
+    {
+      id: "spec-vial",
+      label: "#02 Cold-Chain Vial",
+      title: "Sterile 2°–8°C Preparations",
+      subtitle: "Schedule H · Pharmacist Review",
+      detail: "Cold storage batches report public availability without leaking cost pricing or wholesale ledgers.",
+      badge: "Cold Chain",
+      href: `/s/${showcaseSlug}/medicines`,
+    },
+    {
+      id: "spec-jar",
+      label: "#03 Formulation Jar",
+      title: "Multi-Tenant Storefront Brand",
+      subtitle: "store-name.aetherrx.in · Custom Domain",
+      detail: "Each independent medical store renders its own verified theme, licence badges, and local catalog.",
+      badge: "Tenant Isolated",
+      href: `/s/${showcaseSlug}`,
+    },
+    {
+      id: "spec-blister",
+      label: "#04 Tablet Blister",
+      title: "Schedule H & OTC Strip Control",
+      subtitle: "PostgreSQL RLS · Hash-Chained Audit",
+      detail: "Transactional batch locking prevents negative stock and separates inquiry from unlawful dispensing.",
+      badge: "Audit Verified",
+      href: "/register",
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-[var(--bg-frame)] text-[var(--ink-primary)]">
-      {/* Floating Restrained Liquid-Glass Nav */}
-      <header className="sticky top-0 z-40 px-4 sm:px-8 pt-4">
-        <div className="mx-auto max-w-[1280px] liquid-glass rounded-full px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      {/* Crisp Matte Architectural Header (Zero Blurry Floating Pill) */}
+      <header className="sticky top-0 z-40 h-16 border-b border-[var(--border-hairline)] bg-[var(--bg-sheet)] px-4 sm:px-8">
+        <div className="mx-auto max-w-[1280px] h-full flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <BrandMark className="h-7 w-7" />
             <span className="font-semibold tracking-tight text-[15px]">AetherRx</span>
@@ -92,110 +133,69 @@ export default async function MarketingHomePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1280px] px-4 sm:px-8 pt-10 pb-24 space-y-24">
-        {/* Split-Stage Editorial Hero */}
-        <section className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center pt-4">
-          <div className="lg:col-span-6 space-y-6">
-            <h1 className="text-[40px] sm:text-[54px] font-semibold tracking-[-0.03em] leading-[1.03] text-[var(--ink-primary)]">
-              Your pharmacy.
-              <br />
-              Your identity.
-            </h1>
-
-            <p className="text-[17px] sm:text-[18px] leading-[1.55] text-[var(--ink-muted)] max-w-[46ch]">
-              Every independent medical store receives its own verified digital storefront,
-              batch-level FEFO inventory engine, and controlled dispensary workspace on one
-              multi-tenant PostgreSQL platform.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href="/register"
-                className="inline-flex h-11 items-center gap-2.5 px-6 rounded-full text-[15px] font-medium bg-[#0E7967] text-white hover:bg-[#0A6253] transition-colors"
-              >
-                Register your pharmacy
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/15">
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </span>
-              </Link>
-              <Link
-                href="/s/arogya-care"
-                className="inline-flex h-11 items-center gap-2 px-5 rounded-full text-[14px] font-medium border border-[var(--border-hairline)] bg-[var(--bg-sheet)] hover:bg-[var(--bg-subtle)] transition-colors"
-              >
-                Explore Arogya Care Demo
-              </Link>
-              <Link
-                href="/login"
-                className="inline-flex h-11 items-center gap-2 px-4 rounded-full text-[14px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-              >
-                Admin & Super Admin Login
-              </Link>
-            </div>
-
-            {/* Live Database Telemetry Strip (Real DB Counts Only) */}
-            <div className="grid grid-cols-3 gap-4 pt-6 border-t border-[var(--border-hairline)]">
+      <main>
+        {/* Interactive 3D Specimen Scroll Stage */}
+        <ApothecaryScrollStage
+          eyebrowLocation="Multi-Tenant Pharmacy Operating System"
+          headline="Your pharmacy. Your identity."
+          subheadline="Every independent medical store receives its own verified digital storefront, batch-level FEFO inventory engine, and controlled dispensary workspace on one PostgreSQL platform."
+          primaryCta={{ label: "Register your pharmacy", href: "/register" }}
+          secondaryCta={{ label: "Explore Arogya Care Demo", href: `/s/${showcaseSlug}` }}
+          specimens={marketingSpecimens}
+          telemetryStrip={
+            <div className="grid grid-cols-3 gap-3 pt-4 border-t border-[var(--border-hairline)]">
               <div>
-                <div className="text-[24px] font-semibold tabular-nums">
+                <div className="text-[20px] sm:text-[22px] font-semibold tabular-nums">
                   {platformStats.verifiedStores.length}
                 </div>
-                <div className="text-[13px] text-[var(--ink-muted)]">Published storefronts</div>
+                <div className="text-[12px] text-[var(--ink-muted)]">Published storefronts</div>
               </div>
               <div>
-                <div className="text-[24px] font-semibold tabular-nums">
+                <div className="text-[20px] sm:text-[22px] font-semibold tabular-nums">
                   {platformStats.totalMedicines}
                 </div>
-                <div className="text-[13px] text-[var(--ink-muted)]">Batch-tracked SKUs</div>
+                <div className="text-[12px] text-[var(--ink-muted)]">Batch-tracked SKUs</div>
               </div>
               <div>
-                <div className="text-[24px] font-semibold tabular-nums">
+                <div className="text-[20px] sm:text-[22px] font-semibold tabular-nums">
                   {platformStats.verifiedLicencesCount}
                 </div>
-                <div className="text-[13px] text-[var(--ink-muted)]">Verified drug licences</div>
+                <div className="text-[12px] text-[var(--ink-muted)]">Verified licences</div>
               </div>
             </div>
-          </div>
+          }
+        />
 
-          <div className="lg:col-span-6">
-            <div className="rounded-[28px] border border-[var(--border-hairline)] bg-[var(--bg-sheet)] p-2">
-              <div className="relative overflow-hidden rounded-[22px] aspect-[16/10]">
-                <Image
-                  src="/images/hero-apothecary.jpg"
-                  alt="Modern architectural pharmacy counter with deep emerald cabinetry and apothecary glassware"
-                  fill
-                  priority
-                  className="object-cover"
-                />
-                <div className="absolute inset-x-4 bottom-4 liquid-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="text-[12px] font-medium text-[var(--ink-muted)]">
-                      Live Tenant Architecture
-                    </div>
-                    <div className="text-[14px] font-semibold text-[var(--ink-primary)]">
-                      store-name.aetherrx.in · Custom Domain Ready
-                    </div>
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-8 pt-16 pb-24 space-y-24">
+          {/* Interactive Live Thing: FEFO & Public Redaction Boundary Explorer */}
+          <section className="space-y-6">
+            <div className="grid lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-6 space-y-2">
+                <h2 className="text-[28px] sm:text-[34px] font-semibold tracking-tight">
+                  Interactive FEFO &amp; privacy boundary simulator
+                </h2>
+                <p className="text-[16px] text-[var(--ink-muted)]">
+                  Inspect how AetherRx separates private batch cost &amp; expiry intelligence from
+                  what patients safely view on your public storefront.
+                </p>
+              </div>
+              <div className="lg:col-span-6">
+                <div className="rounded-[24px] border border-[var(--border-hairline)] bg-[var(--bg-sheet)] p-2">
+                  <div className="relative aspect-[16/9] rounded-[18px] overflow-hidden">
+                    <Image
+                      src="/images/hero-apothecary.jpg"
+                      alt="Modern architectural pharmacy counter with deep emerald cabinetry and apothecary glassware"
+                      fill
+                      className="object-cover"
+                    />
                   </div>
-                  <StatusBadge tone="citrus">PostgreSQL RLS Enforced</StatusBadge>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+            <MarketingLiveSandbox />
+          </section>
 
-        {/* Interactive Live Thing: FEFO & Public Redaction Boundary Explorer */}
-        <section className="space-y-6">
-          <div className="max-w-2xl space-y-2">
-            <h2 className="text-[28px] sm:text-[34px] font-semibold tracking-tight">
-              Interactive FEFO & privacy boundary simulator
-            </h2>
-            <p className="text-[16px] text-[var(--ink-muted)]">
-              Inspect how AetherRx separates private batch cost & expiry intelligence from what
-              patients safely view on your public storefront.
-            </p>
-          </div>
-          <MarketingLiveSandbox />
-        </section>
-
-        {/* Verified Storefronts Directory from Live DB */}
+          {/* Verified Storefronts Directory from Live DB */}
         <section id="storefronts" className="space-y-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-2">
@@ -384,6 +384,7 @@ export default async function MarketingHomePage() {
             ))}
           </div>
         </section>
+        </div>
       </main>
 
       {/* Architectural Close Footer */}

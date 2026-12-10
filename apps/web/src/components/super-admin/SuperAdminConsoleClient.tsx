@@ -257,8 +257,8 @@ export function SuperAdminConsoleClient({ adminName }: { adminName: string }) {
   return (
     <div className="min-h-screen bg-[var(--bg-frame)] text-[var(--ink-primary)] p-3 sm:p-5">
       <div className="mx-auto max-w-[1400px] space-y-5">
-        {/* Top Liquid-Glass Governance Header */}
-        <header className="liquid-glass rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        {/* Top Matte Architectural Governance Header */}
+        <header className="matte-surface rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <BrandMark className="h-8 w-8" />
             <div>
