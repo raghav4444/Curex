@@ -40,7 +40,7 @@ export function ThemeLocaleBar() {
         ) : (
           <Monitor className="h-3.5 w-3.5 text-[var(--accent-emerald)]" />
         )}
-        <span className="capitalize hidden sm:inline">{theme}</span>
+        <span className="capitalize hidden xl:inline">{theme}</span>
       </button>
     </div>
   );

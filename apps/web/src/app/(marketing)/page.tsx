@@ -57,12 +57,12 @@ export default async function MarketingHomePage() {
             <span className="font-semibold tracking-tight text-[15px]">AetherRx</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-7 text-[14px] text-[var(--ink-muted)]">
+          <nav className="hidden lg:flex items-center gap-6 text-[14px] text-[var(--ink-muted)] whitespace-nowrap">
             <a href="#architecture" className="hover:text-[var(--ink-primary)] transition-colors">
               Architecture
             </a>
             <a href="#storefronts" className="hover:text-[var(--ink-primary)] transition-colors">
-              Verified Storefronts
+              Storefronts
             </a>
             <a href="#compliance" className="hover:text-[var(--ink-primary)] transition-colors">
               Compliance
@@ -72,11 +72,11 @@ export default async function MarketingHomePage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 shrink-0">
             <ThemeLocaleBar />
             <Link
               href="/login"
-              className="hidden sm:inline-flex h-9 items-center px-3.5 rounded-full text-[13px] font-medium border border-[var(--border-hairline)] bg-[var(--bg-sheet)] hover:bg-[var(--bg-subtle)] transition-colors"
+              className="hidden sm:inline-flex h-9 items-center px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap border border-[var(--border-hairline)] bg-[var(--bg-sheet)] hover:bg-[var(--bg-subtle)] transition-colors"
             >
               Sign in
             </Link>
