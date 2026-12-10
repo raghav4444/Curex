@@ -1,0 +1,69 @@
+@import "tailwindcss";
+@source "../../../packages/ui/src";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-frame: #EFF8F4;
+  --bg-sheet: #FFFFFF;
+  --bg-subtle: #F4FAF7;
+  --ink-primary: #071D1A;
+  --ink-muted: #4D6760;
+  --accent-emerald: #0E7967;
+  --accent-citrus: #C7F36B;
+  --border-hairline: #D8E7DF;
+  --glass-surface: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(7, 29, 26, 0.10);
+  --ease-ui-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.dark {
+  --bg-frame: #061311;
+  --bg-sheet: #0B1F1B;
+  --bg-subtle: #112924;
+  --ink-primary: #EFF8F4;
+  --ink-muted: #93B4AB;
+  --accent-emerald: #22B89B;
+  --accent-citrus: #C7F36B;
+  --border-hairline: #1C3C35;
+  --glass-surface: rgba(11, 31, 27, 0.80);
+  --glass-border: rgba(239, 248, 244, 0.12);
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: light dark;
+}
+
+body {
+  background-color: var(--bg-frame);
+  color: var(--ink-primary);
+  font-family: var(--font-geist-sans), var(--font-noto-devanagari), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code, pre, .font-mono {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.liquid-glass {
+  background-color: var(--glass-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
