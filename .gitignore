@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Next.js
+.next/
+dist/
+out/
+build/
+*.tsbuildinfo
+
+# Environment & local secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Test & coverage artifacts
+coverage/
+playwright-report/
+test-results/
+.taste-skill/
+
+# Local uploads & runtime data
+storage/
+tmp/
+*.log
+.DS_Store

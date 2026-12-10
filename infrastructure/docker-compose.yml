@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: curex
+      POSTGRES_PASSWORD: curex_local_password
+      POSTGRES_DB: aetherrx_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U curex -d aetherrx_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile.web
+    environment:
+      DATABASE_URL: postgresql://curex:curex_local_password@postgres:5432/aetherrx_dev
+      REDIS_URL: redis://redis:6379
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_PLATFORM_DOMAIN: aetherrx.in
+      SESSION_SECRET: ${SESSION_SECRET:-replace-in-production}
+      DOCUMENT_SIGNING_SECRET: ${DOCUMENT_SIGNING_SECRET:-replace-in-production}
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile.worker
+    environment:
+      DATABASE_URL: postgresql://curex:curex_local_password@postgres:5432/aetherrx_dev
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pg_data:

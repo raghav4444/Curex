@@ -1,0 +1,32 @@
+{
+  "name": "aetherrx-curex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AetherRx (Curex) — Production multi-tenant pharmacy digital storefront and operations platform",
+  "packageManager": "pnpm@12.5.1",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @aetherrx/web dev",
+    "dev:worker": "pnpm --filter @aetherrx/worker dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm --filter @aetherrx/web lint",
+    "db:migrate": "pnpm --filter @aetherrx/database migrate",
+    "db:seed": "pnpm --filter @aetherrx/database seed",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:security": "vitest run tests/security",
+    "test:e2e": "playwright test",
+    "test": "pnpm test:unit && pnpm test:integration && pnpm test:security"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.15.3",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3"
+  }
+}
