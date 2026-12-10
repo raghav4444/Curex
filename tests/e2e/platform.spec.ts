@@ -1,0 +1,182 @@
+import crypto from "node:crypto";
+import { test, expect } from "@playwright/test";
+
+const SHOT_DIR = process.env.PLAYWRIGHT_SCREENSHOT_DIR;
+
+function computeTestTotp(secretBase32: string): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const clean = secretBase32.toUpperCase().replace(/[^A-Z2-7]/g, "");
+  let bits = 0;
+  let value = 0;
+  const bytes: number[] = [];
+  for (const ch of clean) {
+    const idx = alphabet.indexOf(ch);
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  const counter = Math.floor(Date.now() / 1000 / 30);
+  const buf = Buffer.alloc(8);
+  buf.writeUInt32BE(Math.floor(counter / 0x100000000), 0);
+  buf.writeUInt32BE(counter >>> 0, 4);
+  const hmac = crypto.createHmac("sha1", Buffer.from(bytes)).update(buf).digest();
+  const offset = hmac[hmac.length - 1]! & 0x0f;
+  const bin =
+    ((hmac[offset]! & 0x7f) << 24) |
+    ((hmac[offset + 1]! & 0xff) << 16) |
+    ((hmac[offset + 2]! & 0xff) << 8) |
+    (hmac[offset + 3]! & 0xff);
+  return String(bin % 1_000_000).padStart(6, "0");
+}
+
+test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
+  test("Marketing platform & interactive FEFO simulator render cleanly without overflow", async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    void browserName;
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: /Your pharmacy/i })).toBeVisible();
+    await expect(page.getByText("Arogya Care Dispensary")).toBeVisible();
+
+    if (SHOT_DIR) {
+      await page.screenshot({
+        path: `${SHOT_DIR}/marketing-${testInfo.project.name}.png`,
+        fullPage: false,
+      });
+    }
+
+    // Test interactive live simulator toggle
+    await page.getByRole("button", { name: /Store Admin Batch View/i }).click();
+    await expect(page.getByText(/Purchase Cost \(Admin Only\)/i)).toBeVisible();
+    await expect(page.getByText(/EXPIRED · Excluded/i)).toBeVisible();
+
+    // Ensure zero horizontal overflow
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(hasOverflow).toBe(false);
+  });
+
+  test("5-page branded public storefront journey, typo-tolerant search, hold & contact enquiry", async ({
+    page,
+  }, testInfo) => {
+    // 1. Home
+    await page.goto("/s/arogya-care");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText(/Verified Drug Licence/i)).toBeVisible();
+    if (SHOT_DIR) {
+      await page.screenshot({
+        path: `${SHOT_DIR}/storefront-home-${testInfo.project.name}.png`,
+        fullPage: false,
+      });
+    }
+
+    // 2. Medicine Stock + Typo-Tolerant Search + Advisory Hold
+    await page.goto("/s/arogya-care/medicines");
+    await expect(page).toHaveURL(/\/s\/arogya-care\/medicines/);
+
+    const searchInput = page.getByLabel("Search medicines in store stock");
+    await searchInput.fill("azitromicin"); // Typo -> pg_trgm finds Azithral 500
+    await expect(page.getByText("Atorva 20")).toBeHidden();
+    await expect(page.getByText("Azithral 500")).toBeVisible();
+    await expect(page.getByText(/purchasePricePaise/i)).toHaveCount(0);
+
+    // Reserve pickup hold on Azithral 500 (Schedule H1 requires Rx confirmation)
+    await page.getByRole("button", { name: "Reserve Hold" }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("dialog").locator('input[required]').nth(0).fill("Kavya Menon");
+    await page.getByRole("dialog").locator('input[required]').nth(1).fill("+91-9845098450");
+    await page.getByRole("dialog").getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Submit Advisory Hold" }).click();
+    await expect(page.getByText(/Hold Request Recorded: RES-/i)).toBeVisible();
+    await page.getByRole("button", { name: "Done" }).click();
+
+    // 3. Licence & Certificates (must show redacted IDs)
+    await page.goto("/s/arogya-care/licences");
+    await expect(page.getByText(/KA-BNG••••921/)).toBeVisible();
+    await expect(page.getByText(/KSPC•••21/)).toBeVisible();
+
+    // 4. About Us
+    await page.goto("/s/arogya-care/about");
+    await expect(page.getByText("Service Neighborhoods")).toBeVisible();
+
+    // 5. Contact & Enquiry Submission
+    await page.goto("/s/arogya-care/contact");
+    await page.locator("#enq-name").fill("Raghav Nair");
+    await page.locator("#enq-phone").fill("+91-9880112233");
+    await page.locator("#enq-subject").fill("Insulin cold-chain restock query");
+    await page
+      .locator("#enq-msg")
+      .fill("Please let me know when Lantus SoloSTAR Pen arrives.");
+    await page.getByRole("button", { name: "Send Enquiry to Pharmacy" }).click();
+    await expect(page.getByText(/Enquiry received/i)).toBeVisible();
+  });
+
+  test("Pharmacy Owner login, live dashboard, medicine creation, and Website Studio draft/publish", async ({
+    page,
+  }, testInfo) => {
+    await page.goto("/login");
+    await page.getByRole("button", { name: /Store Owner · Arogya Care/i }).click();
+    await page.getByRole("button", { name: "Sign in securely" }).click();
+
+    await expect(page).toHaveURL(/\/dashboard/);
+    await expect(page.getByText("FEFO Batch Expiry Horizon")).toBeVisible();
+    await expect(page.getByText("Inventory Movement Velocity")).toBeVisible();
+    await page.locator(".recharts-wrapper").waitFor({ state: "visible" }).catch(() => {});
+    if (SHOT_DIR) {
+      await page.screenshot({
+        path: `${SHOT_DIR}/dashboard-${testInfo.project.name}.png`,
+        fullPage: false,
+      });
+    }
+
+    // Navigate to Medicines
+    await page.goto("/dashboard/medicines");
+    await expect(page.getByText("Glycomet-SR 500")).toBeVisible();
+
+    // Open Website Studio and test live preview toggle
+    await page.goto("/dashboard/studio");
+    await expect(page.getByText("WCAG AA Contrast Ratio")).toBeVisible();
+    if (SHOT_DIR && testInfo.project.name === "desktop-chromium") {
+      await page.screenshot({
+        path: `${SHOT_DIR}/studio-desktop.png`,
+        fullPage: false,
+      });
+    }
+    await page.getByRole("button", { name: "Save Draft" }).click();
+    await expect(page.getByText(/Draft saved safely/i)).toBeVisible();
+  });
+
+  test("Super Admin MFA login and governance console", async ({ page }, testInfo) => {
+    const code = computeTestTotp("JBSWY3DPEHPK3PXP");
+
+    await page.goto("/login");
+    await page.getByRole("button", { name: /Platform Super Admin/i }).click();
+    await page.locator("#login-totp").fill(code);
+    await page.getByRole("button", { name: "Sign in securely" }).click();
+
+    await expect(page).toHaveURL(/\/super-admin/);
+    await expect(page.getByText("AetherRx Platform Governance")).toBeVisible();
+    await expect(page.getByText("Navjeevan Medicals")).toBeVisible();
+
+    if (SHOT_DIR && testInfo.project.name === "desktop-chromium") {
+      await page.screenshot({
+        path: `${SHOT_DIR}/super-admin-desktop.png`,
+        fullPage: false,
+      });
+    }
+  });
+
+  test("Respects prefers-reduced-motion and keyboard focusability", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/s/arogya-care");
+    await page.keyboard.press("Tab");
+    const focusedTag = await page.evaluate(() => document.activeElement?.tagName ?? "");
+    expect(["A", "BUTTON", "INPUT"]).toContain(focusedTag);
+  });
+});

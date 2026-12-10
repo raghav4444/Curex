@@ -12,6 +12,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "@": path.resolve(__dirname, "apps/web/src"),
       "@aetherrx/config": path.resolve(__dirname, "packages/config/src/index.ts"),
       "@aetherrx/observability": path.resolve(__dirname, "packages/observability/src/index.ts"),
       "@aetherrx/validation": path.resolve(__dirname, "packages/validation/src/index.ts"),

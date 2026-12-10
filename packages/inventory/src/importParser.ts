@@ -107,6 +107,13 @@ function normalizeDateString(raw: unknown): string | null {
   return null;
 }
 
+export function createXlsxTestBuffer(rows: Array<Record<string, unknown>>): Buffer {
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, "Stock");
+  return XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
+}
+
 export function parseImportSpreadsheetBuffer(
   fileBuffer: Buffer,
   fileName: string
