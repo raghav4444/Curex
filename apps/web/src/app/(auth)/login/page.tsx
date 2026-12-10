@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandMark, Button, StatusBadge } from "@aetherrx/ui";
 import { apiFetch } from "@/lib/clientApi";
+import { signInAsGuest } from "@/lib/guestAuth";
 import { ThemeLocaleBar } from "@/components/ThemeLocaleBar";
-import { Lock, ArrowRight, KeyRound, AlertCircle } from "lucide-react";
+import { Lock, ArrowRight, KeyRound, AlertCircle, UserCheck } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,6 +20,29 @@ export default function LoginPage() {
 
   const [resetMode, setResetMode] = useState(false);
   const [resetMessage, setResetMessage] = useState<string | null>(null);
+  const [guestSubmitting, setGuestSubmitting] = useState(false);
+
+  async function handleGuestLogin() {
+    setError(null);
+    setGuestSubmitting(true);
+    try {
+      await signInAsGuest();
+      const rawNext =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      const safeTarget =
+        rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+          ? rawNext
+          : "/s/arogya-care";
+      router.push(safeTarget);
+      router.refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setGuestSubmitting(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -276,6 +300,27 @@ export default function LoginPage() {
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </form>
+          )}
+
+          {!resetMode && (
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center gap-3 text-[12px] text-[var(--ink-muted)]">
+                <div className="h-px flex-1 bg-[var(--border-hairline)]" />
+                <span>Or browse as a storefront guest</span>
+                <div className="h-px flex-1 bg-[var(--border-hairline)]" />
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={guestSubmitting}
+                onClick={handleGuestLogin}
+                data-testid="login-guest-button"
+                className="w-full h-10"
+              >
+                <UserCheck className="h-4 w-4 text-[var(--accent-emerald)]" />
+                {guestSubmitting ? "Starting guest session..." : "Continue as Guest (No Password)"}
+              </Button>
+            </div>
           )}
 
           <div className="pt-4 border-t border-[var(--border-hairline)] text-center text-[13px] text-[var(--ink-muted)]">

@@ -1,29 +1,71 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { BrandMark, StatusBadge } from "@aetherrx/ui";
 import { COMPLIANCE_NOTICES, translate } from "@aetherrx/config";
 import { useAppPreferences } from "@/components/AppProviders";
 import type { PublicStorefrontBundle } from "@/lib/tenant";
 import { isStoreOpenNowIst } from "@/lib/storeHours";
-import { ShieldCheck, Phone, Menu, X, Globe, MapPin, Clock } from "lucide-react";
+import { signInAsGuest, signOutSession, type SessionSummaryUser } from "@/lib/guestAuth";
+import {
+  ShieldCheck,
+  Phone,
+  Menu,
+  X,
+  Globe,
+  MapPin,
+  Clock,
+  UserCheck,
+  LogOut,
+} from "lucide-react";
 
 export function StorefrontShell({
   bundle,
   basePath,
   previewDraft = false,
+  initialSessionUser = null,
   children,
 }: {
   bundle: PublicStorefrontBundle;
   basePath: string;
   previewDraft?: boolean;
+  initialSessionUser?: SessionSummaryUser | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { locale, setLocale } = useAppPreferences();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sessionUser, setSessionUser] = useState<SessionSummaryUser | null>(initialSessionUser);
+  const [authBusy, setAuthBusy] = useState(false);
+
+  useEffect(() => {
+    setSessionUser(initialSessionUser);
+  }, [initialSessionUser]);
+
+  async function handleGuestSignIn() {
+    setAuthBusy(true);
+    try {
+      const guest = await signInAsGuest();
+      setSessionUser(guest);
+      router.refresh();
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function handleSignOut() {
+    setAuthBusy(true);
+    try {
+      await signOutSession();
+      setSessionUser(null);
+      router.refresh();
+    } finally {
+      setAuthBusy(false);
+    }
+  }
 
   const { store, theme } = bundle;
   const { open, todayHours } = isStoreOpenNowIst(store.operatingHours);
@@ -128,6 +170,47 @@ export function StorefrontShell({
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            {sessionUser ? (
+              <div className="hidden sm:flex items-center gap-1.5">
+                <span
+                  data-testid="storefront-guest-badge"
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-[12px] font-medium whitespace-nowrap"
+                  style={{
+                    borderColor: isDarkTheme ? "rgba(199,243,107,0.35)" : "rgba(14,121,103,0.28)",
+                  }}
+                >
+                  <UserCheck className="h-3.5 w-3.5" style={{ color: theme.primaryColor }} />
+                  {sessionUser.name}
+                </span>
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1 h-9 px-2.5 rounded-full border text-[12px] font-medium whitespace-nowrap cursor-pointer disabled:opacity-60"
+                  style={{
+                    borderColor: isDarkTheme ? "rgba(239,248,244,0.2)" : "rgba(7,29,26,0.15)",
+                  }}
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign out
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={handleGuestSignIn}
+                data-testid="storefront-guest-signin"
+                className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-[12.5px] font-medium whitespace-nowrap cursor-pointer disabled:opacity-60 hover:bg-black/5"
+                style={{
+                  borderColor: isDarkTheme ? "rgba(239,248,244,0.22)" : "rgba(7,29,26,0.18)",
+                }}
+              >
+                <UserCheck className="h-3.5 w-3.5" />
+                {authBusy ? "Signing in..." : "Guest Sign in"}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setLocale(locale === "en" ? "hi" : "en")}
@@ -182,6 +265,40 @@ export function StorefrontShell({
                 {item.label}
               </Link>
             ))}
+            <div className="pt-2 border-t border-black/10 dark:border-white/10">
+              {sessionUser ? (
+                <div className="flex items-center justify-between px-3 py-2">
+                  <span className="text-[13px] font-medium inline-flex items-center gap-1.5">
+                    <UserCheck className="h-4 w-4" style={{ color: theme.primaryColor }} />
+                    Signed in as {sessionUser.name}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={() => {
+                      setMobileOpen(false);
+                      void handleSignOut();
+                    }}
+                    className="text-[13px] font-medium underline cursor-pointer"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={() => {
+                    setMobileOpen(false);
+                    void handleGuestSignIn();
+                  }}
+                  className="w-full text-left px-3 py-2.5 rounded-xl text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer border border-current/15"
+                >
+                  <UserCheck className="h-4 w-4" />
+                  {authBusy ? "Signing in..." : "Guest Sign in (No Password)"}
+                </button>
+              )}
+            </div>
           </div>
         )}
       </header>

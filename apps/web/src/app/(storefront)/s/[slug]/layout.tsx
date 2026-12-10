@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { resolvePublicStorefrontBySlug } from "@/lib/tenant";
 import { getServerAuthContext } from "@/lib/http";
+import { GUEST_CUSTOMER_EMAIL } from "@aetherrx/auth";
 import { StorefrontShell } from "@/components/storefront/StorefrontShell";
 
 export async function generateMetadata({
@@ -54,8 +55,21 @@ export default async function StorefrontLayout({
     notFound();
   }
 
+  const initialSessionUser = authCtx
+    ? {
+        name: authCtx.user.name,
+        email: authCtx.user.email,
+        isGuest: authCtx.user.email === GUEST_CUSTOMER_EMAIL,
+      }
+    : null;
+
   return (
-    <StorefrontShell bundle={bundle} basePath={`/s/${bundle.store.slug}`} previewDraft={isDraft}>
+    <StorefrontShell
+      bundle={bundle}
+      basePath={`/s/${bundle.store.slug}`}
+      previewDraft={isDraft}
+      initialSessionUser={initialSessionUser}
+    >
       {children}
     </StorefrontShell>
   );

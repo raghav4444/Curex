@@ -219,4 +219,40 @@ test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
     const focusedTag = await page.evaluate(() => document.activeElement?.tagName ?? "");
     expect(["A", "BUTTON", "INPUT"]).toContain(focusedTag);
   });
+
+  test("One-click Guest Sign-In works cleanly on login & storefront while staying isolated from store admin", async ({
+    page,
+  }, testInfo) => {
+    // 1. Login page Guest button navigates to storefront with persisted Guest session
+    await page.goto("/login");
+    await page.getByTestId("login-guest-button").click();
+    await expect(page).toHaveURL(/\/s\/arogya-care/);
+
+    if (testInfo.project.name === "desktop-chromium") {
+      await expect(page.getByTestId("storefront-guest-badge")).toContainText("Guest Visitor");
+      // Sign out cleanly and re-sign in right inside the Storefront header
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await expect(page.getByTestId("storefront-guest-signin")).toBeVisible();
+      await page.getByTestId("storefront-guest-signin").click();
+      await expect(page.getByTestId("storefront-guest-badge")).toContainText("Guest Visitor");
+    } else {
+      await page.getByLabel("Toggle mobile menu").click();
+      await expect(page.getByText(/Signed in as Guest Visitor/i)).toBeVisible();
+      await Promise.all([
+        page.waitForResponse((r) => r.url().includes("/api/v1/auth/logout") && r.ok()),
+        page.getByRole("button", { name: "Sign out" }).click(),
+      ]);
+      await page.getByLabel("Toggle mobile menu").click();
+      await Promise.all([
+        page.waitForResponse((r) => r.url().includes("/api/v1/auth/guest") && r.ok()),
+        page.getByRole("button", { name: /Guest Sign in/i }).click(),
+      ]);
+      await page.getByLabel("Toggle mobile menu").click();
+      await expect(page.getByText(/Signed in as Guest Visitor/i)).toBeVisible();
+    }
+
+    // 2. Verify guest session stays locked out of admin dashboard
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login/);
+  });
 });

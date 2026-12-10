@@ -5,6 +5,9 @@ import { eq, sql } from "drizzle-orm";
 import { withPlatformTransaction, stores, medicines, licences } from "@aetherrx/database";
 import { PLATFORM_PLANS, COMPLIANCE_NOTICES, formatInrFromPaise } from "@aetherrx/config";
 import { BrandMark, StatusBadge } from "@aetherrx/ui";
+import { getServerAuthContext } from "@/lib/http";
+import { GUEST_CUSTOMER_EMAIL } from "@aetherrx/auth";
+import { GuestHeaderControls } from "@/components/GuestAuthControls";
 import { ThemeLocaleBar } from "@/components/ThemeLocaleBar";
 import { MarketingLiveSandbox } from "@/components/MarketingLiveSandbox";
 import { ApothecaryScrollStage, type StageSpecimenItem } from "@/components/three/ApothecaryScrollStage";
@@ -21,32 +24,43 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function MarketingHomePage() {
-  const platformStats = await withPlatformTransaction(async (db) => {
-    const [verifiedStores, medCount, verifiedLicences] = await Promise.all([
-      db
-        .select({
-          id: stores.id,
-          slug: stores.slug,
-          name: stores.name,
-          city: stores.city,
-          state: stores.state,
-          tagline: stores.tagline,
-        })
-        .from(stores)
-        .where(eq(stores.websitePublished, true)),
-      db.select({ count: sql<number>`count(*)::int` }).from(medicines),
-      db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(licences)
-        .where(eq(licences.verificationStatus, "VERIFIED")),
-    ]);
+  const [platformStats, authCtx] = await Promise.all([
+    withPlatformTransaction(async (db) => {
+      const [verifiedStores, medCount, verifiedLicences] = await Promise.all([
+        db
+          .select({
+            id: stores.id,
+            slug: stores.slug,
+            name: stores.name,
+            city: stores.city,
+            state: stores.state,
+            tagline: stores.tagline,
+          })
+          .from(stores)
+          .where(eq(stores.websitePublished, true)),
+        db.select({ count: sql<number>`count(*)::int` }).from(medicines),
+        db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(licences)
+          .where(eq(licences.verificationStatus, "VERIFIED")),
+      ]);
 
-    return {
-      verifiedStores,
-      totalMedicines: medCount[0]?.count ?? 0,
-      verifiedLicencesCount: verifiedLicences[0]?.count ?? 0,
-    };
-  });
+      return {
+        verifiedStores,
+        totalMedicines: medCount[0]?.count ?? 0,
+        verifiedLicencesCount: verifiedLicences[0]?.count ?? 0,
+      };
+    }),
+    getServerAuthContext(),
+  ]);
+
+  const initialUser = authCtx
+    ? {
+        name: authCtx.user.name,
+        email: authCtx.user.email,
+        isGuest: authCtx.user.email === GUEST_CUSTOMER_EMAIL,
+      }
+    : null;
 
   const showcaseSlug = platformStats.verifiedStores[0]?.slug ?? "arogya-care";
   const marketingSpecimens: StageSpecimenItem[] = [
@@ -115,12 +129,7 @@ export default async function MarketingHomePage() {
 
           <div className="flex items-center gap-2 shrink-0">
             <ThemeLocaleBar />
-            <Link
-              href="/login"
-              className="hidden sm:inline-flex h-9 items-center px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap border border-[var(--border-hairline)] bg-[var(--bg-sheet)] hover:bg-[var(--bg-subtle)] transition-colors"
-            >
-              Sign in
-            </Link>
+            <GuestHeaderControls initialUser={initialUser} />
             <Link
               href="/register"
               className="inline-flex h-9 items-center gap-1.5 px-3.5 sm:px-4 rounded-full text-[12.5px] sm:text-[13px] font-medium whitespace-nowrap bg-[#071D1A] text-[#EFF8F4] dark:bg-[#C7F36B] dark:text-[#071D1A] hover:opacity-90 transition-opacity"

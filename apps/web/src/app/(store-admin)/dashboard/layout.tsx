@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { withPlatformTransaction, stores } from "@aetherrx/database";
 import { getServerAuthContext } from "@/lib/http";
+import { GUEST_CUSTOMER_EMAIL } from "@aetherrx/auth";
 import { AdminShell } from "@/components/admin/AdminShell";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,9 @@ export default async function StoreAdminLayout({
   if (!ctx.activeStoreId || !ctx.activeStoreRole) {
     if (ctx.user.platformRole === "SUPER_ADMIN") {
       redirect("/super-admin");
+    }
+    if (ctx.user.email === GUEST_CUSTOMER_EMAIL) {
+      redirect("/login");
     }
     redirect("/onboarding");
   }

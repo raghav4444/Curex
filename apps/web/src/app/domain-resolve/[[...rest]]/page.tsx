@@ -7,6 +7,8 @@ import {
   queryPublicStoreMedicines,
 } from "@/lib/tenant";
 import { StorefrontShell } from "@/components/storefront/StorefrontShell";
+import { getServerAuthContext } from "@/lib/http";
+import { GUEST_CUSTOMER_EMAIL } from "@aetherrx/auth";
 import {
   StorefrontHomeView,
   StorefrontMedicinesView,
@@ -60,8 +62,17 @@ export default async function CustomDomainResolvePage({
     );
   }
 
+  const authCtx = await getServerAuthContext();
+  const initialSessionUser = authCtx
+    ? {
+        name: authCtx.user.name,
+        email: authCtx.user.email,
+        isGuest: authCtx.user.email === GUEST_CUSTOMER_EMAIL,
+      }
+    : null;
+
   return (
-    <StorefrontShell bundle={bundle} basePath="">
+    <StorefrontShell bundle={bundle} basePath="" initialSessionUser={initialSessionUser}>
       {content}
     </StorefrontShell>
   );

@@ -13,8 +13,10 @@ import {
   users,
 } from "@aetherrx/database";
 import {
+  authenticateAsGuestCustomer,
   createUserSession,
   resolveSessionFromToken,
+  hasStorePermission,
   verifyCsrfToken,
   checkSlidingRateLimit,
   resetRateLimitBucketsForTests,
@@ -90,6 +92,30 @@ describe("Security negative controls: cross-tenant leakage, unverified stores, p
     expect(ctx!.activeStoreId).not.toBe(storeAId);
     expect(verifyCsrfToken(ctx!.session.csrfSecret, "forged-csrf-token")).toBe(false);
     expect(verifyCsrfToken(ctx!.session.csrfSecret, ctx!.session.csrfSecret)).toBe(true);
+  });
+
+  it("restricts guest sign-in sessions strictly to zero-privilege customer scope", async () => {
+    const guest = await authenticateAsGuestCustomer({
+      ipAddress: "127.0.0.1",
+      userAgent: "vitest-security",
+    });
+    expect(guest.platformRole).toBe("USER");
+    expect(guest.activeStoreId).toBeNull();
+
+    const session = await createUserSession({
+      userId: guest.userId,
+      activeStoreId: null,
+      mfaVerified: false,
+      ipAddress: "127.0.0.1",
+      userAgent: "vitest-security",
+    });
+    const ctx = await resolveSessionFromToken(session.rawToken);
+    expect(ctx).not.toBeNull();
+    expect(ctx!.activeStoreId).toBeNull();
+    expect(ctx!.activeStoreRole).toBeNull();
+    expect(ctx!.memberships).toHaveLength(0);
+    expect(hasStorePermission(ctx!.activeStoreRole, "medicine:read")).toBe(false);
+    expect(hasStorePermission(ctx!.activeStoreRole, "inventory:write")).toBe(false);
   });
 
   it("enforces sliding-window rate limiting on repeated sensitive requests", () => {

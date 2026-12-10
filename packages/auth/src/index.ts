@@ -462,6 +462,86 @@ export async function authenticateWithCredentials(params: {
   });
 }
 
+export const GUEST_CUSTOMER_EMAIL = "guest.customer@aetherrx.in";
+
+/**
+ * Authenticates a visitor under a strictly customer-scoped, zero-store-membership
+ * database account so they can sign in without credentials while server-side RBAC
+ * prevents access to store admin or super-admin surfaces.
+ */
+export async function authenticateAsGuestCustomer(params: {
+  ipAddress: string | null;
+  userAgent: string | null;
+}): Promise<{
+  userId: string;
+  email: string;
+  name: string;
+  platformRole: "USER";
+  activeStoreId: null;
+}> {
+  return withPlatformTransaction(async (db) => {
+    let existing = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        name: users.name,
+        isActive: users.isActive,
+      })
+      .from(users)
+      .where(eq(users.email, GUEST_CUSTOMER_EMAIL))
+      .limit(1);
+
+    if (!existing[0]) {
+      await db
+        .insert(users)
+        .values({
+          email: GUEST_CUSTOMER_EMAIL,
+          name: "Guest Visitor",
+          passwordHash: hashPassword(crypto.randomBytes(24).toString("hex")),
+          platformRole: "USER",
+          emailVerifiedAt: new Date(),
+          mfaEnabled: false,
+          preferredLocale: "en",
+          isActive: true,
+        })
+        .onConflictDoNothing();
+
+      existing = await db
+        .select({
+          id: users.id,
+          email: users.email,
+          name: users.name,
+          isActive: users.isActive,
+        })
+        .from(users)
+        .where(eq(users.email, GUEST_CUSTOMER_EMAIL))
+        .limit(1);
+    }
+
+    const guestUser = existing[0];
+    if (!guestUser || !guestUser.isActive) {
+      throw new Error("Guest customer identity unavailable");
+    }
+
+    await db.insert(loginHistories).values({
+      userId: guestUser.id,
+      emailAttempted: GUEST_CUSTOMER_EMAIL,
+      success: true,
+      suspicious: false,
+      ipAddress: params.ipAddress,
+      userAgent: params.userAgent,
+    });
+
+    return {
+      userId: guestUser.id,
+      email: guestUser.email,
+      name: guestUser.name,
+      platformRole: "USER",
+      activeStoreId: null,
+    };
+  });
+}
+
 // ============================================================================
 // CSRF, Rate Limiting, Signed Private Documents & Malware Magic-Byte Inspection
 // ============================================================================
