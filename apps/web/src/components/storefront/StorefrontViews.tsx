@@ -6,7 +6,7 @@ import { COMPLIANCE_NOTICES, LICENCE_TYPES } from "@aetherrx/config";
 import type { PublicStorefrontBundle, PublicMedicineItem } from "@/lib/tenant";
 import { LiveMedicineFinder } from "./LiveMedicineFinder";
 import { ContactEnquiryForm } from "./ContactEnquiryForm";
-import { isStoreOpenNowIst } from "./StorefrontShell";
+import { isStoreOpenNowIst } from "@/lib/storeHours";
 import {
   ShieldCheck,
   Phone,

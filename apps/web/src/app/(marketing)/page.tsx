@@ -82,10 +82,11 @@ export default async function MarketingHomePage() {
             </Link>
             <Link
               href="/register"
-              className="inline-flex h-9 items-center gap-1.5 px-4 rounded-full text-[13px] font-medium bg-[#071D1A] text-[#EFF8F4] dark:bg-[#C7F36B] dark:text-[#071D1A] hover:opacity-90 transition-opacity"
+              className="inline-flex h-9 items-center gap-1.5 px-3.5 sm:px-4 rounded-full text-[12.5px] sm:text-[13px] font-medium whitespace-nowrap bg-[#071D1A] text-[#EFF8F4] dark:bg-[#C7F36B] dark:text-[#071D1A] hover:opacity-90 transition-opacity"
             >
-              Launch pharmacy
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <span>Launch</span>
+              <span className="hidden sm:inline">pharmacy</span>
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
             </Link>
           </div>
         </div>

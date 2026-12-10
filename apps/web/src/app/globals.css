@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@source "../../../packages/ui/src";
+@source "../../../../packages/ui/src";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -39,7 +39,7 @@ html {
 body {
   background-color: var(--bg-frame);
   color: var(--ink-primary);
-  font-family: var(--font-geist-sans), var(--font-noto-devanagari), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-geist-sans), "Noto Sans Devanagari", "Kohinoor Devanagari", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
