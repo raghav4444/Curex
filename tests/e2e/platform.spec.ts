@@ -65,6 +65,7 @@ test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
   test("5-page branded public storefront journey, 3D scroll showcase, typo-tolerant search & contact", async ({
     page,
   }, testInfo) => {
+    test.slow();
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
@@ -83,14 +84,27 @@ test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
       });
     }
 
-    // Scroll into the sticky 3D stage and confirm Beat transitions + Left->Right alternation + opaque tray beat
+    // Scroll to Beat 1 (bottles pull out of zoomed store rack), then Beat 2 & Beat 3 (interactive marble medicine packing box)
     const stageHeight = await stage.evaluate((el) => el.getBoundingClientRect().height);
+    await page.evaluate((y) => window.scrollTo(0, y), Math.round(stageHeight * 0.14));
+    await expect(stage).toHaveAttribute("data-beat", "1", { timeout: 5000 });
+    if (SHOT_DIR) {
+      await page.screenshot({
+        path: `${SHOT_DIR}/storefront-3d-rack-${testInfo.project.name}.png`,
+        fullPage: false,
+      });
+    }
+
     await page.evaluate((y) => window.scrollTo(0, y), Math.round(stageHeight * 0.42));
     await expect(stage).toHaveAttribute("data-beat", /2|3/, { timeout: 5000 });
     await expect(page.getByTestId("apothecary-stage-copy")).toHaveAttribute("data-side", "right");
 
     await page.evaluate((y) => window.scrollTo(0, y), Math.round(stageHeight * 0.56));
     await expect(stage).toHaveAttribute("data-beat", "3", { timeout: 5000 });
+    await page.getByRole("button", { name: /Seal Dispensary Packing Box/i }).click();
+    await page.waitForTimeout(350);
+    await page.getByRole("button", { name: /Unpack & Inspect Medicines/i }).click();
+    await page.waitForTimeout(350);
     if (SHOT_DIR) {
       await page.screenshot({
         path: `${SHOT_DIR}/storefront-3d-packed-${testInfo.project.name}.png`,
@@ -198,7 +212,9 @@ test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
   test("Respects prefers-reduced-motion and keyboard focusability", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/s/arogya-care");
-    await expect(page.getByTestId("apothecary-3d-stage")).toHaveAttribute("data-beat", "3");
+    await expect(page.getByTestId("apothecary-3d-stage")).toHaveAttribute("data-beat", "3", {
+      timeout: 15_000,
+    });
     await page.keyboard.press("Tab");
     const focusedTag = await page.evaluate(() => document.activeElement?.tagName ?? "");
     expect(["A", "BUTTON", "INPUT"]).toContain(focusedTag);

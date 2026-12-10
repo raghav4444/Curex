@@ -105,7 +105,7 @@ export function StorefrontShell({
             </div>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1" aria-label="Storefront Navigation">
+          <nav className="hidden lg:flex items-center gap-1 whitespace-nowrap" aria-label="Storefront Navigation">
             {navItems.map((item) => {
               const active = item.exact
                 ? pathname === item.href
@@ -114,7 +114,7 @@ export function StorefrontShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="px-3.5 py-2 rounded-full text-[14px] font-medium transition-colors"
+                  className="px-3.5 py-2 rounded-full text-[14px] font-medium whitespace-nowrap transition-colors"
                   style={
                     active
                       ? { backgroundColor: theme.primaryColor, color: "#FFFFFF" }
@@ -127,11 +127,11 @@ export function StorefrontShell({
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setLocale(locale === "en" ? "hi" : "en")}
-              className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[12px] font-medium cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer"
               style={{
                 borderColor: isDarkTheme ? "rgba(239,248,244,0.2)" : "rgba(7,29,26,0.15)",
               }}
@@ -143,7 +143,7 @@ export function StorefrontShell({
 
             <a
               href={`tel:${store.phone}`}
-              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-medium text-white"
+              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-medium text-white whitespace-nowrap"
               style={{ backgroundColor: theme.primaryColor }}
             >
               <Phone className="h-3.5 w-3.5" />
@@ -153,7 +153,7 @@ export function StorefrontShell({
             <button
               type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="md:hidden p-2 rounded-lg border cursor-pointer"
+              className="lg:hidden p-2 rounded-lg border cursor-pointer"
               style={{
                 borderColor: isDarkTheme ? "rgba(239,248,244,0.2)" : "rgba(7,29,26,0.15)",
               }}
@@ -166,7 +166,7 @@ export function StorefrontShell({
 
         {mobileOpen && (
           <div
-            className="md:hidden border-t px-4 py-3 space-y-1"
+            className="lg:hidden border-t px-4 py-3 space-y-1"
             style={{
               backgroundColor: theme.surfaceColor,
               borderColor: isDarkTheme ? "rgba(239,248,244,0.12)" : "rgba(7,29,26,0.1)",

@@ -2,10 +2,27 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import * as THREE from "three";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowUpRight, CheckCircle2, MousePointerClick } from "lucide-react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  MousePointerClick,
+  PackageCheck,
+  PackageOpen,
+} from "lucide-react";
+import {
+  createApothecaryEnvironment,
+  buildRealAmberBottle,
+  buildRealEmeraldDropper,
+  buildRealCompoundJar,
+  buildRealBlisterPack,
+  buildBrassDispensaryDish,
+  buildMarbleWorkbench,
+  buildRealPackingBox,
+} from "./apothecaryAssets";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -34,305 +51,6 @@ interface ApothecaryScrollStageProps {
   telemetryStrip?: React.ReactNode;
 }
 
-function createLabelTexture(
-  brandTitle: string,
-  subtitle: string,
-  badgeText: string,
-  bgHex: string,
-  accentHex: string,
-  inkHex: string
-): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.fillStyle = bgHex;
-    ctx.fillRect(0, 0, 512, 256);
-
-    ctx.fillStyle = accentHex;
-    ctx.fillRect(0, 0, 512, 34);
-
-    ctx.strokeStyle = "rgba(7, 29, 26, 0.16)";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(14, 48, 484, 194);
-
-    ctx.fillStyle = inkHex;
-    ctx.font = "600 32px sans-serif";
-    ctx.fillText(brandTitle.slice(0, 18), 32, 114);
-
-    ctx.fillStyle = "rgba(7, 29, 26, 0.72)";
-    ctx.font = "500 21px sans-serif";
-    ctx.fillText(subtitle.slice(0, 26), 32, 156);
-
-    ctx.fillStyle = accentHex;
-    ctx.fillRect(32, 184, 170, 34);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "600 17px sans-serif";
-    ctx.fillText(badgeText.slice(0, 16), 44, 207);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function buildAmberBottleGroup(
-  primaryColor: string,
-  specimen?: StageSpecimenItem
-): THREE.Group {
-  const group = new THREE.Group();
-  group.name = "specimen-0";
-
-  const points = [
-    new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.56, 0.0),
-    new THREE.Vector2(0.60, 0.08),
-    new THREE.Vector2(0.60, 1.32),
-    new THREE.Vector2(0.54, 1.52),
-    new THREE.Vector2(0.24, 1.72),
-    new THREE.Vector2(0.24, 2.02),
-    new THREE.Vector2(0.27, 2.06),
-    new THREE.Vector2(0.22, 2.10),
-    new THREE.Vector2(0.0, 2.10),
-  ];
-  const bodyGeo = new THREE.LatheGeometry(points, 48);
-  const amberGlassMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color("#6B3410"),
-    roughness: 0.2,
-    metalness: 0.04,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.14,
-    reflectivity: 0.65,
-  });
-  const bodyMesh = new THREE.Mesh(bodyGeo, amberGlassMat);
-  bodyMesh.position.y = -1.05;
-  group.add(bodyMesh);
-
-  const capGeo = new THREE.CylinderGeometry(0.285, 0.29, 0.34, 40);
-  const capMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color("#071D1A"),
-    roughness: 0.45,
-    metalness: 0.4,
-  });
-  const capMesh = new THREE.Mesh(capGeo, capMat);
-  capMesh.position.y = 1.08;
-  group.add(capMesh);
-
-  const labelGeo = new THREE.CylinderGeometry(0.606, 0.606, 0.88, 48, 1, true, -1.1, 2.2);
-  const labelTex = createLabelTexture(
-    specimen?.title ?? "Apothecary Syrup",
-    specimen?.subtitle ?? "Batch Verified · FEFO",
-    specimen?.badge ?? "Rx VERIFIED",
-    "#F6FAF8",
-    primaryColor,
-    "#071D1A"
-  );
-  const labelMat = new THREE.MeshStandardMaterial({
-    map: labelTex,
-    roughness: 0.78,
-    metalness: 0.0,
-  });
-  const labelMesh = new THREE.Mesh(labelGeo, labelMat);
-  labelMesh.position.y = -0.34;
-  group.add(labelMesh);
-
-  return group;
-}
-
-function buildEmeraldVialGroup(
-  primaryColor: string,
-  specimen?: StageSpecimenItem
-): THREE.Group {
-  const group = new THREE.Group();
-  group.name = "specimen-1";
-
-  const pts = [
-    new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.42, 0.0),
-    new THREE.Vector2(0.44, 0.07),
-    new THREE.Vector2(0.44, 0.94),
-    new THREE.Vector2(0.36, 1.14),
-    new THREE.Vector2(0.18, 1.24),
-    new THREE.Vector2(0.18, 1.44),
-    new THREE.Vector2(0.0, 1.44),
-  ];
-  const vialGeo = new THREE.LatheGeometry(pts, 44);
-  const emeraldMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(primaryColor || "#0E7967"),
-    roughness: 0.18,
-    metalness: 0.04,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.12,
-  });
-  const vialMesh = new THREE.Mesh(vialGeo, emeraldMat);
-  vialMesh.position.y = -0.78;
-  group.add(vialMesh);
-
-  const collar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.21, 0.21, 0.22, 32),
-    new THREE.MeshStandardMaterial({ color: "#D4DFDA", roughness: 0.35, metalness: 0.7 })
-  );
-  collar.position.y = 0.66;
-  group.add(collar);
-
-  const bulb = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.13, 0.24, 12, 24),
-    new THREE.MeshStandardMaterial({ color: "#071D1A", roughness: 0.65, metalness: 0.05 })
-  );
-  bulb.position.y = 0.94;
-  group.add(bulb);
-
-  const labelTex = createLabelTexture(
-    specimen?.title ?? "Sterile Drops",
-    specimen?.subtitle ?? "Cold-Chain 2°–8°C",
-    specimen?.badge ?? "ACTIVE STOCK",
-    "#FFFFFF",
-    primaryColor || "#0E7967",
-    "#071D1A"
-  );
-  const label = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.445, 0.445, 0.64, 44, 1, true, -1.1, 2.2),
-    new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.76 })
-  );
-  label.position.y = -0.28;
-  group.add(label);
-
-  return group;
-}
-
-function buildCeramicJarGroup(
-  accentColor: string,
-  primaryColor: string,
-  specimen?: StageSpecimenItem
-): THREE.Group {
-  const group = new THREE.Group();
-  group.name = "specimen-2";
-
-  const jar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.58, 0.56, 0.88, 44),
-    new THREE.MeshStandardMaterial({ color: "#EDF4F0", roughness: 0.5, metalness: 0.04 })
-  );
-  jar.position.y = -0.18;
-  group.add(jar);
-
-  const lid = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.60, 0.60, 0.24, 44),
-    new THREE.MeshStandardMaterial({ color: "#071D1A", roughness: 0.48, metalness: 0.25 })
-  );
-  lid.position.y = 0.36;
-  group.add(lid);
-
-  const band = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.604, 0.604, 0.06, 44),
-    new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.42 })
-  );
-  band.position.y = 0.25;
-  group.add(band);
-
-  const labelTex = createLabelTexture(
-    specimen?.title ?? "Compound Jar",
-    specimen?.subtitle ?? "Sealed Dispensing",
-    specimen?.badge ?? "VERIFIED",
-    "#FFFFFF",
-    primaryColor,
-    "#071D1A"
-  );
-  const label = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.584, 0.574, 0.46, 44, 1, true, -1.05, 2.1),
-    new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.75 })
-  );
-  label.position.y = -0.2;
-  group.add(label);
-
-  return group;
-}
-
-function buildBlisterAndCapsulesGroup(primaryColor: string): THREE.Group {
-  const group = new THREE.Group();
-  group.name = "specimen-3";
-
-  const card = new THREE.Mesh(
-    new THREE.BoxGeometry(1.18, 1.56, 0.06),
-    new THREE.MeshStandardMaterial({ color: "#D5DFDA", roughness: 0.38, metalness: 0.65 })
-  );
-  group.add(card);
-
-  const pillGeo = new THREE.CapsuleGeometry(0.12, 0.16, 8, 16);
-  const topMat = new THREE.MeshStandardMaterial({ color: primaryColor || "#0E7967", roughness: 0.28 });
-  const domeMat = new THREE.MeshPhysicalMaterial({
-    color: "#FFFFFF",
-    roughness: 0.15,
-    transmission: 0.35,
-    transparent: true,
-    opacity: 0.72,
-  });
-
-  const offsets = [
-    [-0.28, 0.42],
-    [0.28, 0.42],
-    [-0.28, 0.0],
-    [0.28, 0.0],
-    [-0.28, -0.42],
-    [0.28, -0.42],
-  ];
-
-  for (const [ox, oy] of offsets) {
-    const tablet = new THREE.Mesh(pillGeo, topMat);
-    tablet.position.set(ox!, oy!, 0.07);
-    tablet.rotation.z = Math.PI / 5;
-    group.add(tablet);
-
-    const blisterBubble = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 12), domeMat);
-    blisterBubble.scale.set(1, 1.2, 0.65);
-    blisterBubble.position.set(ox!, oy!, 0.06);
-    group.add(blisterBubble);
-  }
-
-  return group;
-}
-
-function buildLooseCapsulesGroup(primaryColor: string, accentColor: string): THREE.Group {
-  const group = new THREE.Group();
-  const makeCapsule = (colorTop: string, colorBottom: string) => {
-    const cap = new THREE.Group();
-    const top = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.11, 0.24, 24),
-      new THREE.MeshStandardMaterial({ color: colorTop, roughness: 0.28 })
-    );
-    top.position.y = 0.12;
-    const capDomeTop = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 24, 16),
-      new THREE.MeshStandardMaterial({ color: colorTop, roughness: 0.28 })
-    );
-    capDomeTop.position.y = 0.24;
-
-    const bot = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.106, 0.106, 0.24, 24),
-      new THREE.MeshStandardMaterial({ color: colorBottom, roughness: 0.32 })
-    );
-    bot.position.y = -0.12;
-    const capDomeBot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.106, 24, 16),
-      new THREE.MeshStandardMaterial({ color: colorBottom, roughness: 0.32 })
-    );
-    capDomeBot.position.y = -0.24;
-
-    cap.add(top, capDomeTop, bot, capDomeBot);
-    return cap;
-  };
-
-  const c1 = makeCapsule("#071D1A", "#EFF8F4");
-  c1.position.set(-0.32, 0.25, 0.18);
-  c1.rotation.set(0.4, 0.2, 0.8);
-
-  const c2 = makeCapsule(primaryColor || "#0E7967", accentColor || "#C7F36B");
-  c2.position.set(0.28, -0.2, -0.1);
-  c2.rotation.set(-0.3, 0.5, -0.6);
-
-  group.add(c1, c2);
-  return group;
-}
-
 export function ApothecaryScrollStage({
   eyebrowLocation,
   headline,
@@ -348,17 +66,49 @@ export function ApothecaryScrollStage({
   telemetryStrip,
 }: ApothecaryScrollStageProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const storeBackdropRef = useRef<HTMLDivElement | null>(null);
+  const storeImgRef = useRef<HTMLImageElement | null>(null);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
-  const selectedIdxRef = useRef(0);
+
+  const selectedIdxRef = useRef<number>(0);
+  const isBoxSealedRef = useRef<boolean>(false);
+  const beatRef = useRef<number>(0);
+  const lidPivotRef = useRef<THREE.Group | null>(null);
+  const specimenGroupsRef = useRef<THREE.Group[]>([]);
+  const wakeRendererRef = useRef<((ms?: number) => void) | null>(null);
 
   const [beat, setBeat] = useState<0 | 1 | 2 | 3>(0);
   const [selectedIdx, setSelectedIdx] = useState(0);
+  const [isBoxSealed, setIsBoxSealed] = useState(false);
   const [hoverInteractive, setHoverInteractive] = useState(false);
   const [webglReady, setWebglReady] = useState(true);
 
   useEffect(() => {
     selectedIdxRef.current = selectedIdx;
+    wakeRendererRef.current?.(950);
   }, [selectedIdx]);
+
+  useEffect(() => {
+    beatRef.current = beat;
+    if (beat < 3 && isBoxSealedRef.current) {
+      isBoxSealedRef.current = false;
+      setIsBoxSealed(false);
+    }
+    wakeRendererRef.current?.(650);
+  }, [beat]);
+
+  useEffect(() => {
+    isBoxSealedRef.current = isBoxSealed;
+    const lid = lidPivotRef.current;
+    if (!lid) return;
+    wakeRendererRef.current?.(900);
+    gsap.to(lid.rotation, {
+      x: isBoxSealed ? 0 : -1.28,
+      duration: 0.72,
+      ease: "power3.inOut",
+      onUpdate: () => wakeRendererRef.current?.(250),
+    });
+  }, [isBoxSealed]);
 
   const beatCopies = [
     {
@@ -369,27 +119,29 @@ export function ApothecaryScrollStage({
     },
     {
       side: "left" as const,
-      title: "One by one, every bottle verified at batch level.",
-      body: "Syrups, sterile cold-chain vials, and capsules rise into view as live batch expiry horizons are checked before reaching the counter.",
-      tag: "Step 01 · Bottles & Cold-Chain Vials",
+      title: "Picked directly from our verified apothecary shelves.",
+      body: "Scroll as amber formulations and cold-chain vials leave the rack, tracking exact batch identity and shelf-life horizons before counter inspection.",
+      tag: "Step 01 · Picked From Shelf Rack",
     },
     {
       side: "right" as const,
-      title: "Tablets, jars, and blisters align with FEFO precision.",
-      body: "Earliest valid batches surface first while expired stock is stripped from public view automatically—never auto-dispensed.",
-      tag: "Step 02 · Blister Packs & Formulations",
+      title: "Verified on marble alongside capsules & blister strips.",
+      body: "Every dosage unit, sterile dropper, and ointment preparation sits together for pharmacist confirmation—expired lots automatically excluded.",
+      tag: "Step 02 · Dispensary Marble Workbench",
     },
     {
       side: "right" as const,
-      title: "Sealed, opaque, and packed for pharmacist inspection.",
-      body: "Click any bottle or blister specimen in the 3D tray to inspect pack pricing, prescription rules, and live availability.",
-      tag: "Step 03 · Sealed Dispensary Showcase",
+      title: "Inside the interactive medicine packing scene.",
+      body: "Each verified bottle and blister card nests into our partitioned emerald pharmacy box. Toggle the sealed flap or click any medicine to inspect.",
+      tag: "Step 03 · Interactive Medicine Packing Scene",
     },
   ];
 
   useEffect(() => {
     const container = canvasHostRef.current;
     const section = sectionRef.current;
+    const storeBackdrop = storeBackdropRef.current;
+    const storeImg = storeImgRef.current;
     if (!container || !section) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -406,113 +158,138 @@ export function ApothecaryScrollStage({
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const isMobile = window.innerWidth < 768;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35));
     renderer.setSize(container.clientWidth, Math.max(container.clientHeight, 1));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMappingExposure = 1.06;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    const isMobile = window.innerWidth < 768;
+    const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
 
     const scene = new THREE.Scene();
+    scene.environment = createApothecaryEnvironment();
+
     const camera = new THREE.PerspectiveCamera(
-      isMobile ? 40 : 35,
+      isMobile ? 42 : 35,
       container.clientWidth / Math.max(container.clientHeight, 1),
       0.1,
-      50
+      60
     );
-    camera.position.set(0, 0.18, isMobile ? 6.2 : 8.4);
+    const lookTarget = new THREE.Vector3(0, 0, 0);
+    camera.position.set(0, 0.25, isMobile ? 7.4 : 8.2);
+    camera.lookAt(lookTarget);
 
-    // Architectural daylight studio lighting without fake glows or bloom
-    const ambient = new THREE.AmbientLight("#FFFFFF", 1.15);
-    const keyLight = new THREE.DirectionalLight("#FFFDF8", 2.0);
-    keyLight.position.set(4.5, 6.5, 5.0);
-    const fillLight = new THREE.DirectionalLight("#DCECE6", 0.95);
-    fillLight.position.set(-5.0, 2.0, 3.0);
-    const rimLight = new THREE.DirectionalLight("#FFFFFF", 0.75);
-    rimLight.position.set(0, 4.0, -5.0);
-    scene.add(ambient, keyLight, fillLight, rimLight);
+    // Sunlit window + overhead apothecary gallery shadows matching store-racks.jpg
+    const ambient = new THREE.HemisphereLight("#FFFDF8", "#183B31", 0.55);
+    const sunKeyLight = new THREE.DirectionalLight("#FFF8EE", 2.35);
+    sunKeyLight.position.set(-5.2, 7.5, 4.8);
+    sunKeyLight.castShadow = true;
+    sunKeyLight.shadow.mapSize.set(512, 512);
+    sunKeyLight.shadow.camera.near = 1;
+    sunKeyLight.shadow.camera.far = 22;
+    sunKeyLight.shadow.camera.left = -5.5;
+    sunKeyLight.shadow.camera.right = 5.5;
+    sunKeyLight.shadow.camera.top = 5;
+    sunKeyLight.shadow.camera.bottom = -5;
+    sunKeyLight.shadow.bias = -0.0005;
+
+    const rimFill = new THREE.DirectionalLight("#DCECE6", 0.85);
+    rimFill.position.set(5.5, 3.2, -3.5);
+    scene.add(ambient, sunKeyLight, rimFill);
 
     const rig = new THREE.Group();
     scene.add(rig);
 
-    const bottle1 = buildAmberBottleGroup(primaryColor, specimens[0]);
-    const vial2 = buildEmeraldVialGroup(primaryColor, specimens[1]);
-    const jar3 = buildCeramicJarGroup(accentColor, primaryColor, specimens[2]);
-    const blister4 = buildBlisterAndCapsulesGroup(primaryColor);
-    const capsules5 = buildLooseCapsulesGroup(primaryColor, accentColor);
+    const bottle1 = buildRealAmberBottle(primaryColor, anisotropy, specimens[0]);
+    const vial2 = buildRealEmeraldDropper(primaryColor, anisotropy, specimens[1]);
+    const jar3 = buildRealCompoundJar(accentColor, primaryColor, anisotropy, specimens[2]);
+    const blister4 = buildRealBlisterPack(primaryColor);
+    const brassDish = buildBrassDispensaryDish(primaryColor, accentColor);
+    const marbleBench = buildMarbleWorkbench(anisotropy);
+    const packingBox = buildRealPackingBox(anisotropy, accentColor);
 
-    const isDarkSurface =
-      surfaceColor?.toLowerCase() === "#071d1a" ||
-      (!surfaceColor && document.documentElement.classList.contains("dark"));
+    lidPivotRef.current = packingBox.lidPivot;
+    specimenGroupsRef.current = [bottle1, vial2, jar3, blister4];
 
-    // Solid opaque architectural shelf plinth & backplate that seal together in Beat 3
-    const trayMat = new THREE.MeshStandardMaterial({
-      color: isDarkSurface ? "#10322B" : "#DCE8E2",
-      roughness: 0.78,
-      metalness: 0.06,
-      transparent: true,
-      opacity: 0,
-    });
-    const trayPlinth = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.24, 1.9), trayMat);
-    trayPlinth.position.set(isMobile ? 0 : -1.85, -1.24, 0);
+    const benchX = isMobile ? 0 : -1.34;
+    marbleBench.group.position.set(benchX, 0, 0);
+    packingBox.group.position.set(benchX, 0, 0);
+    brassDish.position.set(isMobile ? 1.05 : -0.18, -1.24, 1.48);
+    brassDish.scale.setScalar(isMobile ? 0.72 : 0.82);
 
-    const backWallMat = new THREE.MeshStandardMaterial({
-      color: isDarkSurface ? "#0B241F" : "#FFFFFF",
-      roughness: 0.88,
-      metalness: 0.02,
-      transparent: true,
-      opacity: 0,
-    });
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(4.9, 2.95, 0.14), backWallMat);
-    backWall.position.set(isMobile ? 0 : -1.85, 0.14, -1.06);
+    rig.add(
+      marbleBench.group,
+      packingBox.group,
+      brassDish,
+      bottle1,
+      vial2,
+      jar3,
+      blister4
+    );
 
-    const trimMat = new THREE.MeshStandardMaterial({
-      color: accentColor,
-      roughness: 0.45,
-      metalness: 0.1,
-      transparent: true,
-      opacity: 0,
-    });
-    const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(4.62, 0.05, 0.06), trimMat);
-    frontTrim.position.set(isMobile ? 0 : -1.85, -1.12, 0.96);
+    // Beat 0: Canvas starts hidden behind clean medical store photo until scroll draws bottles from rack
+    const setInitialStoreState = () => {
+      container.style.opacity = "0";
+      if (storeBackdrop) storeBackdrop.style.opacity = "1";
+      if (storeImg) {
+        storeImg.style.transform = "scale(1) translate(0%, 0%)";
+      }
 
-    rig.add(bottle1, vial2, jar3, blister4, capsules5, trayPlinth, backWall, frontTrim);
+      // Recessed up on the green wall rack behind camera foreground ready to sweep out
+      bottle1.position.set(isMobile ? -0.35 : 0.85, 0.9, -4.8);
+      bottle1.rotation.set(0.05, -0.35, 0);
+      bottle1.scale.setScalar(0.32);
 
-    const setInitialRest = () => {
-      bottle1.position.set(isMobile ? 0 : 1.75, isMobile ? 0.05 : -0.05, 0.2);
-      bottle1.rotation.set(0.06, -0.35, -0.04);
-      bottle1.scale.setScalar(isMobile ? 1.15 : 1);
+      vial2.position.set(isMobile ? 0.45 : 2.15, 0.75, -5.2);
+      vial2.rotation.set(0.05, 0.3, 0);
+      vial2.scale.setScalar(0.3);
 
-      vial2.position.set(isMobile ? 1.05 : 2.9, -4.6, -0.5);
-      vial2.scale.setScalar(0.85);
+      jar3.position.set(isMobile ? 0.5 : -0.6, -4.8, 0.2);
+      jar3.scale.setScalar(0.76);
 
-      jar3.position.set(isMobile ? -1.0 : -2.6, -5.1, -0.3);
-      jar3.scale.setScalar(0.82);
+      blister4.position.set(isMobile ? 1.15 : 0.1, -5.0, 0.45);
+      blister4.rotation.set(-0.25, 0.28, 0.12);
+      blister4.scale.setScalar(0.8);
 
-      blister4.position.set(isMobile ? 1.3 : 2.5, -5.2, 0.4);
-      blister4.rotation.set(0.25, -0.35, 0.2);
-      blister4.scale.setScalar(0.85);
-
-      capsules5.position.set(isMobile ? 0.5 : 1.9, -4.4, 1.1);
-      capsules5.scale.setScalar(0.8);
+      brassDish.position.y = -4.2;
+      packingBox.lidPivot.rotation.x = -1.62;
     };
-    setInitialRest();
+    setInitialStoreState();
 
+    // Pre-settled packed state for reduced-motion accessibility
     if (reduceMotion) {
-      bottle1.position.set(isMobile ? -1.1 : -2.95, -0.08, 0.05);
-      vial2.position.set(isMobile ? -0.35 : -2.05, -0.35, 0.25);
-      jar3.position.set(isMobile ? 0.45 : -1.15, -0.62, 0.18);
-      blister4.position.set(isMobile ? 1.15 : -0.3, -0.28, 0.35);
-      capsules5.position.set(isMobile ? 0.05 : -1.55, -0.9, 0.72);
-      trayPlinth.position.x = isMobile ? 0 : -1.85;
-      backWall.position.x = isMobile ? 0 : -1.85;
-      frontTrim.position.x = isMobile ? 0 : -1.85;
-      trayMat.opacity = 1;
-      backWallMat.opacity = 1;
-      trimMat.opacity = 1;
       setBeat(3);
+      container.style.opacity = "1";
+      if (storeBackdrop) storeBackdrop.style.opacity = "0";
+      camera.position.set(0, isMobile ? 1.45 : 1.78, isMobile ? 7.0 : 7.4);
+      lookTarget.set(0, -0.58, 0);
+      camera.lookAt(lookTarget);
+
+      for (const m of marbleBench.materials) (m as THREE.MeshStandardMaterial).opacity = 1;
+      for (const m of packingBox.materials) (m as THREE.MeshStandardMaterial).opacity = 1;
+
+      packingBox.lidPivot.rotation.x = -1.28;
+      brassDish.position.set(isMobile ? 0.95 : -0.18, -1.24, 1.48);
+
+      bottle1.position.set(benchX - 1.5, -0.78, -0.18);
+      bottle1.rotation.set(0.18, 0.35, -Math.PI / 2);
+      bottle1.scale.setScalar(0.62);
+
+      vial2.position.set(benchX - 1.05, -0.82, 0.56);
+      vial2.rotation.set(0.16, 0.2, -Math.PI / 2);
+      vial2.scale.setScalar(0.62);
+
+      jar3.position.set(benchX + 0.04, -0.76, -0.04);
+      jar3.rotation.set(0, 0.22, 0);
+      jar3.scale.setScalar(0.76);
+
+      blister4.position.set(benchX + 1.34, -0.72, 0.06);
+      blister4.rotation.set(-0.62, -0.16, 0.08);
+      blister4.scale.setScalar(0.76);
     }
 
     let ctx: gsap.Context | null = null;
@@ -522,126 +299,161 @@ export function ApothecaryScrollStage({
           scrollTrigger: {
             trigger: section,
             start: "top top",
-            end: "75% bottom",
+            end: "76% bottom",
             scrub: 0.45,
             onUpdate: (self) => {
+              wakeRenderer(450);
               const p = self.progress;
-              if (p < 0.22) setBeat(0);
-              else if (p < 0.48) setBeat(1);
-              else if (p < 0.74) setBeat(2);
+              if (p < 0.16) setBeat(0);
+              else if (p < 0.44) setBeat(1);
+              else if (p < 0.72) setBeat(2);
               else setBeat(3);
             },
           },
         });
 
-        // Beat 0 -> Beat 1: Bottle 1 pivots, Vial 2 + Capsules rise into view
-        tl.to(
-          bottle1.position,
-          { x: isMobile ? -0.58 : 1.05, y: 0.05, z: -0.2, duration: 0.32 },
-          0
+        // Beat 0 -> Beat 1 (0.00 -> 0.38): Zoom into the green shelf rack & lift bottle #1 + vial #2 forward
+        if (storeImg && storeBackdrop) {
+          tl.to(
+            storeImg,
+            {
+              scale: 2.05,
+              xPercent: -6,
+              yPercent: 12,
+              duration: 0.36,
+              ease: "power2.inOut",
+            },
+            0.04
+          )
+            .to(storeBackdrop, { opacity: 0.22, duration: 0.28 }, 0.14)
+            .to(storeBackdrop, { opacity: 0, duration: 0.18 }, 0.42);
+        }
+
+        tl.fromTo(
+          container,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.16 },
+          0.1
         )
-          .to(bottle1.rotation, { y: Math.PI * 0.62, z: 0.03, duration: 0.32 }, 0)
-          .to(
-            vial2.position,
-            { x: isMobile ? 0.58 : 2.35, y: -0.25, z: 0.45, duration: 0.32 },
-            0.05
-          )
-          .to(vial2.rotation, { y: -0.5, z: -0.06, duration: 0.32 }, 0.05)
-          .to(
-            capsules5.position,
-            { x: isMobile ? 0 : 1.65, y: -0.7, z: 1.15, duration: 0.32 },
-            0.09
-          )
-          .to(capsules5.rotation, { y: 1.4, x: 0.3, duration: 0.32 }, 0.09)
-
-          // Beat 1 -> Beat 2: Specimens cross cleanly Left so Text alternates Right; Jar & Blister enter
           .to(
             bottle1.position,
-            { x: isMobile ? -1.05 : -2.8, y: 0.15, z: -0.1, duration: 0.34 },
-            0.32
+            { x: isMobile ? -0.45 : 1.05, y: -0.05, z: 0.65, duration: 0.32 },
+            0.1
           )
-          .to(bottle1.rotation, { y: Math.PI * 1.32, z: 0, duration: 0.34 }, 0.32)
+          .to(bottle1.scale, { x: 1, y: 1, z: 1, duration: 0.32 }, 0.1)
+          .to(bottle1.rotation, { x: 0.08, y: 0.48, z: -0.03, duration: 0.32 }, 0.1)
           .to(
             vial2.position,
-            { x: isMobile ? -0.3 : -1.8, y: -0.18, z: 0.4, duration: 0.34 },
-            0.32
+            { x: isMobile ? 0.55 : 2.42, y: -0.35, z: 0.95, duration: 0.32 },
+            0.14
           )
-          .to(
-            jar3.position,
-            { x: isMobile ? 0.48 : -0.95, y: -0.45, z: 0.25, duration: 0.34 },
-            0.35
-          )
-          .to(jar3.rotation, { y: 0.9, duration: 0.34 }, 0.35)
-          .to(
-            blister4.position,
-            { x: isMobile ? 1.1 : -2.2, y: -0.2, z: 0.95, duration: 0.34 },
-            0.37
-          )
-          .to(blister4.rotation, { x: -0.12, y: 0.32, z: -0.08, duration: 0.34 }, 0.37)
-          .to(
-            capsules5.position,
-            { x: isMobile ? 0.1 : -1.4, y: 0.65, z: 1.1, duration: 0.34 },
-            0.37
-          )
+          .to(vial2.scale, { x: 0.92, y: 0.92, z: 0.92, duration: 0.32 }, 0.14)
+          .to(vial2.rotation, { x: 0.06, y: -0.42, z: 0.04, duration: 0.32 }, 0.14)
 
-          // Beat 2 -> Beat 3: Converge strictly within Left 6 columns on Desktop and lock opaque
+          // Beat 1 -> Beat 2 (0.38 -> 0.68): Rise camera onto sunlit marble counter, stand left, introduce Jar + Blister + Brass Dish
+          .to(
+            camera.position,
+            { y: isMobile ? 1.45 : 1.78, z: isMobile ? 7.0 : 7.45, duration: 0.3 },
+            0.38
+          )
+          .to(lookTarget, { y: -0.58, duration: 0.3 }, 0.38)
+          .to(marbleBench.materials, { opacity: 1, duration: 0.24 }, 0.4)
+          .to(brassDish.position, { y: -1.24, duration: 0.28 }, 0.44)
           .to(
             bottle1.position,
-            { x: isMobile ? -1.1 : -2.95, y: -0.08, z: 0.0, duration: 0.34 },
-            0.66
+            { x: benchX - 1.55, y: -0.2, z: -0.15, duration: 0.3 },
+            0.4
           )
-          .to(bottle1.rotation, { x: 0, y: 0.1, z: 0, duration: 0.34 }, 0.66)
+          .to(bottle1.scale, { x: 0.92, y: 0.92, z: 0.92, duration: 0.3 }, 0.4)
+          .to(bottle1.rotation, { x: 0, y: 0.24, z: 0, duration: 0.3 }, 0.4)
           .to(
             vial2.position,
-            { x: isMobile ? -0.35 : -2.05, y: -0.35, z: 0.22, duration: 0.34 },
-            0.66
+            { x: benchX - 0.55, y: -0.48, z: 0.38, duration: 0.3 },
+            0.4
           )
-          .to(vial2.rotation, { x: 0, y: -0.14, z: 0, duration: 0.34 }, 0.66)
+          .to(vial2.rotation, { x: 0, y: -0.28, z: 0, duration: 0.3 }, 0.4)
           .to(
             jar3.position,
-            { x: isMobile ? 0.42 : -1.15, y: -0.62, z: 0.15, duration: 0.34 },
-            0.66
+            { x: benchX + 0.45, y: -0.78, z: -0.08, duration: 0.28 },
+            0.46
           )
-          .to(jar3.rotation, { x: 0, y: 0, z: 0, duration: 0.34 }, 0.66)
+          .to(jar3.rotation, { x: 0, y: 0.15, z: 0, duration: 0.28 }, 0.46)
           .to(
             blister4.position,
-            { x: isMobile ? 1.12 : -0.3, y: -0.28, z: 0.32, duration: 0.34 },
-            0.66
+            { x: benchX + 1.45, y: -0.45, z: 0.25, duration: 0.28 },
+            0.48
           )
-          .to(blister4.rotation, { x: 0, y: -0.16, z: 0, duration: 0.34 }, 0.66)
+          .to(blister4.rotation, { x: -0.28, y: -0.22, z: 0.05, duration: 0.28 }, 0.48)
+
+          // Beat 2 -> Beat 3 (0.68 -> 1.00): Interactive Medicine Packing Scene! Rigid partitioned box arrives & medicines nest cleanly inside!
+          .to(packingBox.materials, { opacity: 1, duration: 0.26 }, 0.68)
           .to(
-            capsules5.position,
-            { x: isMobile ? 0 : -1.55, y: -0.9, z: 0.72, duration: 0.34 },
-            0.66
+            bottle1.position,
+            { x: benchX - 1.5, y: -0.78, z: -0.18, duration: 0.3 },
+            0.7
           )
-          .to(capsules5.rotation, { x: 0.1, y: 0.3, z: 0.05, duration: 0.34 }, 0.66)
-          .to(trayPlinth.position, { x: isMobile ? 0 : -1.85, duration: 0.34 }, 0.66)
-          .to(backWall.position, { x: isMobile ? 0 : -1.85, duration: 0.34 }, 0.66)
-          .to(frontTrim.position, { x: isMobile ? 0 : -1.85, duration: 0.34 }, 0.66)
-          .to(trayMat, { opacity: 1, duration: 0.26 }, 0.72)
-          .to(backWallMat, { opacity: 1, duration: 0.26 }, 0.72)
-          .to(trimMat, { opacity: 1, duration: 0.26 }, 0.72);
+          .to(bottle1.scale, { x: 0.62, y: 0.62, z: 0.62, duration: 0.3 }, 0.7)
+          .to(bottle1.rotation, { x: 0.18, y: 0.35, z: -Math.PI / 2, duration: 0.3 }, 0.7)
+          .to(
+            vial2.position,
+            { x: benchX - 1.05, y: -0.82, z: 0.56, duration: 0.3 },
+            0.7
+          )
+          .to(vial2.scale, { x: 0.62, y: 0.62, z: 0.62, duration: 0.3 }, 0.7)
+          .to(vial2.rotation, { x: 0.16, y: 0.2, z: -Math.PI / 2, duration: 0.3 }, 0.7)
+          .to(
+            jar3.position,
+            { x: benchX + 0.04, y: -0.76, z: -0.04, duration: 0.3 },
+            0.7
+          )
+          .to(jar3.scale, { x: 0.76, y: 0.76, z: 0.76, duration: 0.3 }, 0.7)
+          .to(jar3.rotation, { x: 0, y: 0.22, z: 0, duration: 0.3 }, 0.7)
+          .to(
+            blister4.position,
+            { x: benchX + 1.34, y: -0.72, z: 0.06, duration: 0.3 },
+            0.7
+          )
+          .to(blister4.scale, { x: 0.76, y: 0.76, z: 0.76, duration: 0.3 }, 0.7)
+          .to(blister4.rotation, { x: -0.62, y: -0.16, z: 0.08, duration: 0.3 }, 0.7)
+          .to(packingBox.lidPivot.rotation, { x: -1.28, duration: 0.26 }, 0.74);
       }, section);
     }
 
-    const targetRot = { x: 0, y: 0 };
+    const targetTilt = { x: 0, y: 0 };
     const raycaster = new THREE.Raycaster();
     const interactiveGroups = [bottle1, vial2, jar3, blister4];
+
+    let dirtyUntil = performance.now() + 250;
+    let rafId = 0;
+    const wakeRenderer = (durationMs = 750) => {
+      dirtyUntil = Math.max(dirtyUntil, performance.now() + durationMs);
+      if (!rafId) {
+        rafId = requestAnimationFrame(renderLoop);
+      }
+    };
+    wakeRendererRef.current = wakeRenderer;
 
     const onPointerMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-      targetRot.y = nx * 0.16;
-      targetRot.x = -ny * 0.09;
+      targetTilt.y = nx * 0.14;
+      targetTilt.x = -ny * 0.08;
 
-      raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
-      const hits = raycaster.intersectObjects(interactiveGroups, true);
-      setHoverInteractive(hits.length > 0);
+      if (beatRef.current >= 1) {
+        wakeRenderer(750);
+        raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+        const hits = raycaster.intersectObjects(interactiveGroups, true);
+        setHoverInteractive(hits.length > 0);
+      } else {
+        setHoverInteractive(false);
+      }
     };
 
     const onClick = (e: MouseEvent) => {
+      if (beatRef.current < 1) return;
+      wakeRenderer(900);
       const rect = container.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -655,7 +467,10 @@ export function ApothecaryScrollStage({
         }
         if (obj) {
           const idx = Number(obj.name.replace("specimen-", ""));
-          if (!Number.isNaN(idx)) setSelectedIdx(idx % Math.max(1, specimens.length));
+          if (!Number.isNaN(idx)) {
+            if (isBoxSealedRef.current) setIsBoxSealed(false);
+            setSelectedIdx(idx % Math.max(1, specimens.length));
+          }
         }
       }
     };
@@ -668,53 +483,73 @@ export function ApothecaryScrollStage({
       camera.aspect = container.clientWidth / Math.max(container.clientHeight, 1);
       camera.updateProjectionMatrix();
       renderer.setSize(container.clientWidth, Math.max(container.clientHeight, 1));
+      wakeRenderer(300);
     };
     window.addEventListener("resize", onResize);
 
-    let rafId = 0;
-    const renderLoop = () => {
-      rig.rotation.y += (targetRot.y - rig.rotation.y) * 0.06;
-      rig.rotation.x += (targetRot.x - rig.rotation.x) * 0.06;
+    let warmed = false;
+    function renderLoop() {
+      rafId = 0;
+      const now = performance.now();
+      const containerVisible = parseFloat(container?.style.opacity || "0") > 0.01;
+      if (!warmed || (containerVisible && now < dirtyUntil)) {
+        warmed = true;
+        camera.lookAt(lookTarget);
+        rig.rotation.y += (targetTilt.y - rig.rotation.y) * 0.08;
+        rig.rotation.x += (targetTilt.x - rig.rotation.x) * 0.08;
 
-      // Subtle tactile emphasis on active specimen without glowing effects
-      const activeIdx = selectedIdxRef.current;
-      interactiveGroups.forEach((grp, idx) => {
-        const baseScale = idx === 0 ? 1 : idx === 1 ? 0.85 : idx === 2 ? 0.82 : 0.85;
-        const targetScale = idx === activeIdx ? baseScale * 1.07 : baseScale;
-        const nextScale = grp.scale.x + (targetScale - grp.scale.x) * 0.09;
-        grp.scale.setScalar(nextScale);
-      });
+        // Tactile interactive inspection lift when a medicine specimen is selected inside the packing tray
+        if (beatRef.current === 3 && !isBoxSealedRef.current) {
+          const activeIdx = selectedIdxRef.current;
+          interactiveGroups.forEach((grp, idx) => {
+            const restY = idx === 0 ? -0.78 : idx === 1 ? -0.82 : idx === 2 ? -0.76 : -0.72;
+            const targetLift = idx === activeIdx ? -0.34 : restY;
+            grp.position.y += (targetLift - grp.position.y) * 0.14;
+          });
+        }
 
-      renderer.render(scene, camera);
-      rafId = requestAnimationFrame(renderLoop);
-    };
-    renderLoop();
+        renderer.render(scene, camera);
+      }
+      if (now < dirtyUntil && containerVisible) {
+        rafId = requestAnimationFrame(renderLoop);
+      }
+    }
+    // Schedule first static frame asynchronously so initial React mount & reducedMotion commit immediately
+    rafId = requestAnimationFrame(renderLoop);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      wakeRendererRef.current = null;
       window.removeEventListener("pointermove", onPointerMove);
       container.removeEventListener("click", onClick);
       window.removeEventListener("resize", onResize);
       ctx?.revert();
       renderer.dispose();
     };
-  }, [primaryColor, accentColor, surfaceColor, specimens]);
+  }, [primaryColor, accentColor, specimens]);
+
+  const handleSelectSpecimen = (idx: number) => {
+    setSelectedIdx(idx);
+    if (beat === 3 && isBoxSealed) {
+      setIsBoxSealed(false);
+    }
+  };
 
   const activeCopy = beatCopies[beat] ?? beatCopies[0]!;
   const activeSpecimen = specimens[selectedIdx] ?? specimens[0];
   const isRightBeat = activeCopy.side === "right";
-  const isPackedOpaqueBeat = beat === 3;
+  const isPackingBeat = beat === 3;
   const hasExplicitDark = surfaceColor?.toLowerCase() === "#071d1a";
 
   const cardSurfaceClass = surfaceColor
     ? hasExplicitDark
-      ? isPackedOpaqueBeat
+      ? isPackingBeat
         ? "bg-[#0B1F1B] border-2 border-[#C7F36B] text-[#EFF8F4]"
         : "bg-[#0B1F1B] border border-[#1E3F38] text-[#EFF8F4]"
-      : isPackedOpaqueBeat
+      : isPackingBeat
       ? "bg-white border-2 border-[#071D1A] text-[#071D1A]"
       : "bg-white border border-[#D4E4DC] text-[#071D1A]"
-    : isPackedOpaqueBeat
+    : isPackingBeat
     ? "bg-[var(--bg-sheet)] border-2 border-[#071D1A] dark:border-[#C7F36B] text-[var(--ink-primary)]"
     : "bg-[var(--bg-sheet)] border border-[var(--border-hairline)] text-[var(--ink-primary)]";
 
@@ -723,40 +558,71 @@ export function ApothecaryScrollStage({
       ref={sectionRef}
       data-testid="apothecary-3d-stage"
       data-beat={beat}
-      aria-label="Interactive 3D Medicine Showcase"
+      aria-label="Medical store shelf extraction to interactive 3D medicine packing showcase"
       style={{
         backgroundColor: surfaceColor ?? "var(--bg-frame)",
         color: inkColor ?? "var(--ink-primary)",
       }}
-      className="relative w-full h-[310vh] md:h-[360vh] border-b border-black/10 dark:border-white/10"
+      className="relative w-full h-[320vh] md:h-[380vh] border-b border-black/10 dark:border-white/10"
     >
       <div className="sticky top-16 h-[calc(100svh-4rem)] w-full overflow-hidden flex flex-col justify-center">
         <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-8 h-full relative flex flex-col md:grid md:grid-cols-12 items-center justify-start md:justify-center gap-3 md:gap-6 py-2 md:py-0">
-          {/* Interactive Three.js 3D Canvas Layer (Fixed minimum mobile height so specimens never crush) */}
-          <div
-            ref={canvasHostRef}
-            className={`shrink-0 relative md:absolute md:inset-0 h-[210px] sm:h-[250px] md:h-full w-full z-10 ${
-              hoverInteractive ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
-            }`}
-            aria-label="3D pharmacy bottles and medicine blister stage — move cursor to tilt, click a bottle to inspect"
-          />
+          {/* Unified Visual Stage Container (Layered identically on mobile; independent spatial frames on desktop) */}
+          <div className="shrink-0 relative h-[215px] sm:h-[250px] w-full md:contents">
+            {/* Layer 1: Beat 0 Medical Store Interior Photography + Zoom Into Rack */}
+            <div
+              ref={storeBackdropRef}
+              className="absolute inset-0 md:right-8 md:left-auto md:top-1/2 md:-translate-y-1/2 md:h-[78%] md:w-[56%] rounded-[20px] sm:rounded-[28px] overflow-hidden border border-[#C6D8CE] dark:border-[#1E3F38] bg-[#DCE8E2] z-10 pointer-events-none"
+            >
+              <Image
+                ref={storeImgRef}
+                src="/images/store-racks.jpg"
+                alt="Sunlit medical store interior featuring floor-to-ceiling emerald racks filled with amber apothecary bottles and Calacatta marble dispensary island"
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 56vw"
+                className="object-cover object-center origin-[48%_32%]"
+              />
+
+              {/* Crisp architectural shelf coordinate labels over the store rack (Beat 0 only) */}
+              {beat === 0 && (
+                <div className="hidden sm:flex absolute bottom-3 left-3 right-3 items-center justify-between gap-2 pointer-events-auto">
+                  <div className="rounded-xl bg-[#071D1A] text-[#EFF8F4] px-3 py-1.5 text-[12px] font-medium">
+                    Rack Bay A–D · Batch Verified Inventory
+                  </div>
+                  <div className="rounded-xl bg-white text-[#071D1A] border border-[#D4E4DC] px-3 py-1.5 text-[12px] font-medium">
+                    Scroll to pull from shelf ↓
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Layer 2: Photorealistic PBR Three.js 3D Rack Extraction & Packing Workbench Canvas */}
+            <div
+              ref={canvasHostRef}
+              className={`absolute inset-0 w-full h-full z-15 transition-opacity duration-200 ${
+                beat === 0 ? "pointer-events-none" : "pointer-events-auto"
+              } ${hoverInteractive ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}`}
+              aria-label="Interactive 3D pharmacy packing scene — move cursor to tilt, click a medicine to inspect"
+            />
+          </div>
 
           {!webglReady && (
             <div className="md:col-span-6 md:col-start-7 rounded-2xl border border-black/15 bg-white p-6 text-center text-[14px] text-[#071D1A]">
-              3D Specimen Stage fallback active
+              Interactive Storefront Preview Active
             </div>
           )}
 
-          {/* Narrative & Interactive Text Panel (Alternates Left <-> Right cleanly on Scroll) */}
+          {/* Layer 3: Editorial Narrative Card (Left on Beats 0-1 -> Right on Beats 2-3) */}
           <div
             data-testid="apothecary-stage-copy"
             data-side={activeCopy.side}
-            className={`relative z-20 w-full pointer-events-auto transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] md:col-span-6 ${
-              isRightBeat ? "md:col-start-7" : "md:col-start-1"
+            className={`relative z-20 w-full pointer-events-auto transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] md:col-span-5 ${
+              isRightBeat ? "md:col-start-8" : "md:col-start-1"
             }`}
           >
             <div
-              className={`rounded-[20px] sm:rounded-[24px] p-4 sm:p-7 space-y-2.5 sm:space-y-4 transition-colors duration-300 ${cardSurfaceClass}`}
+              className={`rounded-[20px] sm:rounded-[24px] p-4 sm:p-6 space-y-2.5 sm:space-y-3.5 transition-colors duration-300 ${cardSurfaceClass}`}
             >
               {beat === 0 && headerBadges && (
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">{headerBadges}</div>
@@ -764,30 +630,32 @@ export function ApothecaryScrollStage({
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] sm:text-[12px] font-medium opacity-75">
                 <span>{activeCopy.tag}</span>
-                <span className="hidden sm:inline-flex items-center gap-1">
-                  <MousePointerClick className="h-3.5 w-3.5" />
-                  Click 3D bottles to inspect
-                </span>
+                {beat >= 1 && (
+                  <span className="hidden sm:inline-flex items-center gap-1">
+                    <MousePointerClick className="h-3.5 w-3.5" />
+                    Click bottles on workbench
+                  </span>
+                )}
               </div>
 
               {beat === 0 ? (
-                <h1 className="text-[22px] sm:text-[42px] font-semibold tracking-[-0.03em] leading-[1.08]">
+                <h1 className="text-[22px] sm:text-[38px] font-semibold tracking-[-0.03em] leading-[1.07]">
                   {activeCopy.title}
                 </h1>
               ) : (
-                <h2 className="text-[20px] sm:text-[34px] font-semibold tracking-[-0.025em] leading-[1.08]">
+                <h2 className="text-[20px] sm:text-[31px] font-semibold tracking-[-0.025em] leading-[1.09]">
                   {activeCopy.title}
                 </h2>
               )}
 
-              <p className="text-[13px] sm:text-[15.5px] leading-[1.45] sm:leading-[1.55] opacity-80 max-w-[46ch]">
+              <p className="text-[13px] sm:text-[15px] leading-[1.45] sm:leading-[1.55] opacity-80 max-w-[44ch]">
                 {activeCopy.body}
               </p>
 
-              {/* Specimen Switcher & Live Details */}
+              {/* Specimen Queue & Live Packing Controls */}
               {activeSpecimen && (
                 <div
-                  className={`rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 space-y-2 ${
+                  className={`rounded-xl sm:rounded-2xl border p-2.5 sm:p-3.5 space-y-2 ${
                     surfaceColor
                       ? hasExplicitDark
                         ? "border-[#1E3F38] bg-[#071814] text-[#EFF8F4]"
@@ -800,7 +668,7 @@ export function ApothecaryScrollStage({
                       <button
                         key={sp.id}
                         type="button"
-                        onClick={() => setSelectedIdx(i)}
+                        onClick={() => handleSelectSpecimen(i)}
                         className={`px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-lg text-[11px] sm:text-[12px] font-medium cursor-pointer transition-colors ${
                           selectedIdx === i
                             ? surfaceColor
@@ -822,22 +690,54 @@ export function ApothecaryScrollStage({
 
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-semibold text-[13.5px] sm:text-[14.5px] truncate">{activeSpecimen.title}</div>
-                      <div className="text-[11.5px] sm:text-[12.5px] opacity-75 truncate">{activeSpecimen.subtitle}</div>
+                      <div className="font-semibold text-[13.5px] sm:text-[14.5px] truncate">
+                        {activeSpecimen.title}
+                      </div>
+                      <div className="text-[11.5px] sm:text-[12.5px] opacity-75 truncate">
+                        {activeSpecimen.subtitle}
+                      </div>
                     </div>
                     <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#E3F5EF] px-2 py-0.5 text-[11px] font-medium text-[#0A5D4F]">
                       <CheckCircle2 className="h-3 w-3" />
                       {activeSpecimen.badge}
                     </span>
                   </div>
-                  <p className="hidden sm:block text-[12.5px] opacity-80">{activeSpecimen.detail}</p>
+
+                  <p className="hidden sm:block text-[12px] opacity-80">{activeSpecimen.detail}</p>
+
+                  {isPackingBeat && (
+                    <div className="pt-1 flex flex-wrap items-center gap-2 border-t border-black/10 dark:border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => setIsBoxSealed((prev) => !prev)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#071D1A] text-[#EFF8F4] dark:bg-[#C7F36B] dark:text-[#071D1A] px-3 py-1.5 text-[12px] font-medium cursor-pointer hover:opacity-90 transition-opacity"
+                      >
+                        {isBoxSealed ? (
+                          <>
+                            <PackageOpen className="h-3.5 w-3.5" />
+                            Unpack &amp; Inspect Medicines
+                          </>
+                        ) : (
+                          <>
+                            <PackageCheck className="h-3.5 w-3.5" />
+                            Seal Dispensary Packing Box
+                          </>
+                        )}
+                      </button>
+                      <span className="text-[11.5px] opacity-70">
+                        {isBoxSealed
+                          ? "Lid sealed · Click to inspect inside"
+                          : "Click medicines in tray to lift & inspect"}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
               <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-0.5">
                 <Link
                   href={primaryCta.href}
-                  className="inline-flex h-9 sm:h-11 items-center gap-1.5 px-4 sm:px-6 rounded-full text-[13px] sm:text-[14px] font-medium text-white transition-transform active:scale-[0.98]"
+                  className="inline-flex h-9 sm:h-10 items-center gap-1.5 px-4 sm:px-5 rounded-full text-[13px] sm:text-[14px] font-medium text-white transition-transform active:scale-[0.98]"
                   style={{ backgroundColor: primaryColor }}
                 >
                   {primaryCta.label}
@@ -845,7 +745,7 @@ export function ApothecaryScrollStage({
                 </Link>
                 <Link
                   href={secondaryCta.href}
-                  className="inline-flex h-9 sm:h-11 items-center px-4 sm:px-5 rounded-full text-[12.5px] sm:text-[13.5px] font-medium border border-current/20 hover:bg-black/5"
+                  className="inline-flex h-9 sm:h-10 items-center px-4 sm:px-5 rounded-full text-[12.5px] sm:text-[13.5px] font-medium border border-current/20 hover:bg-black/5"
                 >
                   {secondaryCta.label}
                 </Link>
@@ -855,7 +755,7 @@ export function ApothecaryScrollStage({
             </div>
           </div>
 
-          {/* Crisp Stage-Scoped Scroll Step Indicator (no fixed overlay, no glows) */}
+          {/* Crisp Stage-Scoped Scroll Step Indicator */}
           <div className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-30 flex-col gap-2 pointer-events-none">
             {[0, 1, 2, 3].map((idx) => (
               <div
