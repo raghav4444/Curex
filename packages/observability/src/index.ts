@@ -75,6 +75,20 @@ export interface AuditHashInput {
   occurredAtIso: string;
 }
 
+export function canonicalizeJson(value: unknown): unknown {
+  if (value === null || value === undefined || typeof value !== "object") {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(canonicalizeJson);
+  }
+  const sorted: Record<string, unknown> = {};
+  for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+    sorted[key] = canonicalizeJson((value as Record<string, unknown>)[key]);
+  }
+  return sorted;
+}
+
 export function computeAuditEventHash(input: AuditHashInput): string {
   const canonical = JSON.stringify({
     prevHash: input.prevHash,
@@ -83,8 +97,8 @@ export function computeAuditEventHash(input: AuditHashInput): string {
     action: input.action,
     entityType: input.entityType,
     entityId: input.entityId,
-    payload: sanitizeLogContext(input.payload),
-    occurredAtIso: input.occurredAtIso,
+    payload: canonicalizeJson(sanitizeLogContext(input.payload)),
+    occurredAtIso: new Date(input.occurredAtIso).toISOString(),
   });
   return crypto.createHash("sha256").update(canonical).digest("hex");
 }

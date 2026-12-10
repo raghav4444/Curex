@@ -50,6 +50,7 @@ export async function withTenantTransaction<T>(
 ): Promise<T> {
   const db = getDb();
   return db.transaction(async (tx) => {
+    await tx.execute(sql`SET LOCAL ROLE aetherrx_tenant_guard`);
     await tx.execute(sql`SELECT set_config('app.bypass_rls', 'off', true)`);
     await tx.execute(sql`SELECT set_config('app.current_store_id', ${storeId}, true)`);
     return fn(tx as unknown as Database);
