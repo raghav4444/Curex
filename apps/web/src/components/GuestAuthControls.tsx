@@ -53,10 +53,11 @@ export function GuestHeaderControls({
           type="button"
           disabled={busy}
           onClick={handleLogout}
-          className="inline-flex h-9 items-center gap-1 px-3 rounded-full text-[12.5px] font-medium border border-[var(--border-hairline)] bg-[var(--bg-sheet)] hover:bg-[var(--bg-subtle)] whitespace-nowrap cursor-pointer disabled:opacity-60"
+          aria-label="Sign out"
+          className="inline-flex h-9 items-center gap-1 px-2.5 sm:px-3 rounded-full text-[12px] sm:text-[12.5px] font-medium border border-[var(--border-hairline)] bg-[var(--bg-sheet)] hover:bg-[var(--bg-subtle)] whitespace-nowrap cursor-pointer disabled:opacity-60"
         >
           <LogOut className="h-3.5 w-3.5" />
-          <span>Sign out</span>
+          <span className="hidden sm:inline">Sign out</span>
         </button>
       </div>
     );
@@ -68,9 +69,16 @@ export function GuestHeaderControls({
         type="button"
         disabled={busy}
         onClick={handleGuest}
-        className="inline-flex h-9 items-center px-3 rounded-full text-[12.5px] font-medium whitespace-nowrap border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[#0E7967] cursor-pointer transition-colors disabled:opacity-60"
+        className="inline-flex h-9 items-center px-2.5 sm:px-3 rounded-full text-[12px] sm:text-[12.5px] font-medium whitespace-nowrap border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[#0E7967] cursor-pointer transition-colors disabled:opacity-60"
       >
-        {busy ? "Signing in..." : "Guest sign in"}
+        {busy ? (
+          "Signing in..."
+        ) : (
+          <>
+            <span>Guest</span>
+            <span className="hidden sm:inline">&nbsp;sign in</span>
+          </>
+        )}
       </button>
       <Link
         href="/login"

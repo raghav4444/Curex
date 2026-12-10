@@ -13,6 +13,10 @@ import {
   Sparkles,
   X,
   AlertCircle,
+  Pencil,
+  Package,
+  AlertTriangle,
+  Ban,
 } from "lucide-react";
 
 interface BatchItem {
@@ -56,10 +60,29 @@ export default function MedicinesPage() {
   const [items, setItems] = useState<MedicineRow[]>([]);
   const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([]);
   const [tab, setTab] = useState<"ACTIVE" | "PUBLISHED" | "HIDDEN" | "ARCHIVED">("ACTIVE");
+  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Edit Medicine Modal
+  const [editingMed, setEditingMed] = useState<MedicineRow | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    genericName: "",
+    brandManufacturer: "",
+    categoryId: "",
+    form: "Tablet",
+    strength: "",
+    packSize: "",
+    scheduleClass: "OTC",
+    mrpInr: "",
+    sellingInr: "",
+    purchaseInr: "",
+    reorderThreshold: "20",
+    visibility: "PUBLISHED" as "PUBLISHED" | "HIDDEN" | "ARCHIVED",
+  });
 
   // Add Medicine Modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -108,7 +131,7 @@ export default function MedicinesPage() {
       const res = await apiFetch<{
         items: MedicineRow[];
         categories: Array<{ id: string; name: string }>;
-      }>(`/api/v1/medicines?q=${encodeURIComponent(search)}&visibility=${tab}&limit=50`);
+      }>(`/api/v1/medicines?q=${encodeURIComponent(search)}&visibility=${tab}&limit=100`);
       setItems(res.items);
       setCategories(res.categories);
     } catch (err) {
@@ -223,6 +246,64 @@ export default function MedicinesPage() {
     loadMedicines();
   }
 
+  function openEditModal(med: MedicineRow) {
+    setEditingMed(med);
+    setError(null);
+    setEditForm({
+      name: med.name,
+      genericName: med.genericName ?? "",
+      brandManufacturer: med.brandManufacturer,
+      categoryId: med.categoryId ?? "",
+      form: med.form,
+      strength: med.strength,
+      packSize: med.packSize,
+      scheduleClass: med.scheduleClass,
+      mrpInr: String(Number((med.mrpPaise / 100).toFixed(2))),
+      sellingInr: String(Number((med.sellingPricePaise / 100).toFixed(2))),
+      purchaseInr: String(Number((med.purchasePricePaise / 100).toFixed(2))),
+      reorderThreshold: String(med.reorderThreshold),
+      visibility: med.visibility,
+    });
+  }
+
+  async function handleEditMedicine(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingMed) return;
+    setError(null);
+    try {
+      const mrpPaise = Math.round(Number(editForm.mrpInr) * 100);
+      const sellingPricePaise = Math.round(Number(editForm.sellingInr) * 100);
+      const purchasePricePaise = Math.round(Number(editForm.purchaseInr) * 100);
+
+      await apiFetch(`/api/v1/medicines/${editingMed.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          name: editForm.name.trim(),
+          genericName: editForm.genericName.trim() || null,
+          brandManufacturer: editForm.brandManufacturer.trim(),
+          categoryId: editForm.categoryId || null,
+          form: editForm.form,
+          strength: editForm.strength.trim(),
+          packSize: editForm.packSize.trim(),
+          scheduleClass: editForm.scheduleClass,
+          prescriptionRequired:
+            editForm.scheduleClass.startsWith("SCHEDULE_H") ||
+            editForm.scheduleClass === "SCHEDULE_X",
+          mrpPaise,
+          sellingPricePaise,
+          purchasePricePaise,
+          reorderThreshold: Number(editForm.reorderThreshold),
+          visibility: editForm.visibility,
+        }),
+      });
+      setToast(`Updated ${editForm.name} cleanly.`);
+      setEditingMed(null);
+      loadMedicines();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
   async function openFefoAdvisor(med: MedicineRow, qty = fefoQty) {
     setFefoMed(med);
     setFefoQty(qty);
@@ -231,6 +312,15 @@ export default function MedicinesPage() {
     );
     setFefoResult(res);
   }
+
+  const displayedItems =
+    selectedCategory === "ALL"
+      ? items
+      : items.filter((m) => m.categoryId === selectedCategory);
+  const lowStockItemsCount = items.filter(
+    (m) => m.validAvailable > 0 && m.validAvailable <= m.reorderThreshold
+  ).length;
+  const outOfStockItemsCount = items.filter((m) => m.validAvailable === 0).length;
 
   return (
     <div className="space-y-6">
@@ -271,6 +361,105 @@ export default function MedicinesPage() {
         </div>
       )}
 
+      {/* Summary Strip matching Product List Design */}
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-frame)]/50 p-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[12px] text-[var(--ink-muted)]">Total Products</div>
+            <div className="text-[22px] sm:text-[26px] font-semibold tabular-nums">
+              {items.length}
+            </div>
+          </div>
+          <div className="h-9 w-9 rounded-xl bg-[#E3F5EF] text-[#0E7967] flex items-center justify-center shrink-0">
+            <Package className="h-4.5 w-4.5" />
+          </div>
+        </div>
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-frame)]/50 p-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[12px] text-[var(--ink-muted)]">Low Stock Items</div>
+            <div className="text-[22px] sm:text-[26px] font-semibold tabular-nums text-[#A05B06]">
+              {lowStockItemsCount}
+            </div>
+          </div>
+          <div className="h-9 w-9 rounded-xl bg-[#FDF2D8] text-[#A05B06] flex items-center justify-center shrink-0">
+            <AlertTriangle className="h-4.5 w-4.5" />
+          </div>
+        </div>
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-frame)]/50 p-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[12px] text-[var(--ink-muted)]">Out of Stock</div>
+            <div className="text-[22px] sm:text-[26px] font-semibold tabular-nums text-[#B53122]">
+              {outOfStockItemsCount}
+            </div>
+          </div>
+          <div className="h-9 w-9 rounded-xl bg-[#FDECEB] text-[#B53122] flex items-center justify-center shrink-0">
+            <Ban className="h-4.5 w-4.5" />
+          </div>
+        </div>
+      </div>
+
+      {/* Category Bento Filter Grid */}
+      {categories.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          <button
+            type="button"
+            data-testid="category-bento-all"
+            onClick={() => setSelectedCategory("ALL")}
+            className={`text-left rounded-2xl border p-4 transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+              selectedCategory === "ALL"
+                ? "bg-[#071D1A] border-[#071D1A] text-[#EFF8F4]"
+                : "bg-[var(--bg-sheet)] border-[var(--border-hairline)] hover:border-[#0E7967]"
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="text-[12px] opacity-75 truncate">All Categories</div>
+              <div className="text-[20px] font-semibold tabular-nums">{items.length}</div>
+            </div>
+            <span
+              className={`h-8 w-8 rounded-xl flex items-center justify-center text-[12px] font-semibold ${
+                selectedCategory === "ALL"
+                  ? "bg-[#C7F36B] text-[#071D1A]"
+                  : "bg-[var(--bg-frame)] text-[var(--ink-primary)]"
+              }`}
+            >
+              All
+            </span>
+          </button>
+
+          {categories.map((cat) => {
+            const catCount = items.filter((m) => m.categoryId === cat.id).length;
+            const active = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                data-testid={`category-bento-${cat.id}`}
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`text-left rounded-2xl border p-4 transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                  active
+                    ? "bg-[#071D1A] border-[#071D1A] text-[#EFF8F4]"
+                    : "bg-[var(--bg-sheet)] border-[var(--border-hairline)] hover:border-[#0E7967]"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="text-[12.5px] font-medium truncate">{cat.name}</div>
+                  <div className="text-[20px] font-semibold tabular-nums mt-0.5">{catCount}</div>
+                </div>
+                <span
+                  className={`shrink-0 h-8 w-8 rounded-xl flex items-center justify-center text-[12px] font-semibold tabular-nums ${
+                    active
+                      ? "bg-[#C7F36B] text-[#071D1A]"
+                      : "bg-[#E3F5EF] text-[#0E7967]"
+                  }`}
+                >
+                  {catCount}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Tabs + Search Toolbar */}
       <div className="space-y-4">
         <div className="border-b border-[var(--border-hairline)] flex gap-6 text-[14px]">
@@ -302,7 +491,7 @@ export default function MedicinesPage() {
             />
           </div>
           <div className="text-[13px] text-[var(--ink-muted)] tabular-nums">
-            {items.length} products shown
+            {displayedItems.length} products shown
           </div>
         </div>
       </div>
@@ -323,20 +512,20 @@ export default function MedicinesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border-hairline)]">
-            {loading && items.length === 0 ? (
+            {loading && displayedItems.length === 0 ? (
               <tr>
                 <td colSpan={8} className="py-10 text-center text-[var(--ink-muted)]">
                   Loading catalog from PostgreSQL...
                 </td>
               </tr>
-            ) : items.length === 0 ? (
+            ) : displayedItems.length === 0 ? (
               <tr>
                 <td colSpan={8} className="py-10 text-center text-[var(--ink-muted)]">
                   No medicines match this filter.
                 </td>
               </tr>
             ) : (
-              items.map((med) => {
+              displayedItems.map((med) => {
                 const isLow = med.validAvailable <= med.reorderThreshold;
                 return (
                   <tr key={med.id} className="hover:bg-[var(--bg-frame)]/50">
@@ -394,7 +583,16 @@ export default function MedicinesPage() {
                       {med.nearestExpiry ?? "—"}
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => openEditModal(med)}
+                          title="Edit Medicine"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
+                        </Button>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -595,6 +793,197 @@ export default function MedicinesPage() {
               </Button>
               <Button type="submit" variant="emerald">
                 Save Medicine &amp; Batch
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Edit Medicine Modal */}
+      {editingMed && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-medicine-title"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+        >
+          <form
+            onSubmit={handleEditMedicine}
+            className="w-full max-w-[660px] max-h-[90vh] overflow-y-auto rounded-[24px] border border-[var(--border-hairline)] bg-[var(--bg-sheet)] p-6 space-y-5"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 id="edit-medicine-title" className="text-[19px] font-semibold">
+                  Edit Medicine Details
+                </h2>
+                <p className="text-[12.5px] font-mono text-[var(--ink-muted)]">
+                  SKU: {editingMed.sku}
+                </p>
+              </div>
+              <button type="button" onClick={() => setEditingMed(null)} className="cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3.5 text-[13px]">
+              <div className="space-y-1">
+                <label className="font-medium">Medicine Name *</label>
+                <input
+                  required
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  className="w-full h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-3"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-medium">Generic / Salt</label>
+                <input
+                  value={editForm.genericName}
+                  onChange={(e) => setEditForm({ ...editForm, genericName: e.target.value })}
+                  className="w-full h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-3"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-medium">Manufacturer *</label>
+                <input
+                  required
+                  value={editForm.brandManufacturer}
+                  onChange={(e) => setEditForm({ ...editForm, brandManufacturer: e.target.value })}
+                  className="w-full h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-3"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-medium">Category</label>
+                <select
+                  value={editForm.categoryId}
+                  onChange={(e) => setEditForm({ ...editForm, categoryId: e.target.value })}
+                  className="w-full h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-2"
+                >
+                  <option value="">Uncategorized</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="font-medium">Strength *</label>
+                <input
+                  required
+                  value={editForm.strength}
+                  onChange={(e) => setEditForm({ ...editForm, strength: e.target.value })}
+                  className="w-full h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-3"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-medium">Pack Size *</label>
+                <input
+                  required
+                  value={editForm.packSize}
+                  onChange={(e) => setEditForm({ ...editForm, packSize: e.target.value })}
+                  className="w-full h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-3"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-medium">Form &amp; Schedule</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={editForm.form}
+                    onChange={(e) => setEditForm({ ...editForm, form: e.target.value })}
+                    className="h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-2"
+                  >
+                    <option>Tablet</option>
+                    <option>Capsule</option>
+                    <option>Syrup</option>
+                    <option>Injection</option>
+                    <option>Inhaler</option>
+                    <option>Cream</option>
+                    <option>Drops</option>
+                    <option>Powder</option>
+                  </select>
+                  <select
+                    value={editForm.scheduleClass}
+                    onChange={(e) => setEditForm({ ...editForm, scheduleClass: e.target.value })}
+                    className="h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-2"
+                  >
+                    <option value="OTC">OTC</option>
+                    <option value="SCHEDULE_G">Schedule G</option>
+                    <option value="SCHEDULE_H">Schedule H</option>
+                    <option value="SCHEDULE_H1">Schedule H1</option>
+                    <option value="SCHEDULE_X">Schedule X</option>
+                  </select>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className="font-medium">Storefront Visibility</label>
+                <select
+                  value={editForm.visibility}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      visibility: e.target.value as "PUBLISHED" | "HIDDEN" | "ARCHIVED",
+                    })
+                  }
+                  className="w-full h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-2"
+                >
+                  <option value="PUBLISHED">Published (Public Storefront)</option>
+                  <option value="HIDDEN">Hidden (Admin Only)</option>
+                  <option value="ARCHIVED">Archived</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="font-medium">MRP (₹) *</label>
+                <input
+                  required
+                  type="number"
+                  step="0.01"
+                  value={editForm.mrpInr}
+                  onChange={(e) => setEditForm({ ...editForm, mrpInr: e.target.value })}
+                  className="w-full h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-3"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-medium">Selling Price (₹) *</label>
+                <input
+                  required
+                  type="number"
+                  step="0.01"
+                  value={editForm.sellingInr}
+                  onChange={(e) => setEditForm({ ...editForm, sellingInr: e.target.value })}
+                  className="w-full h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-3"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-medium">Purchase Cost (₹ Private) *</label>
+                <input
+                  required
+                  type="number"
+                  step="0.01"
+                  value={editForm.purchaseInr}
+                  onChange={(e) => setEditForm({ ...editForm, purchaseInr: e.target.value })}
+                  className="w-full h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-3"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-medium">Low Stock Alert Threshold</label>
+                <input
+                  required
+                  type="number"
+                  min={0}
+                  value={editForm.reorderThreshold}
+                  onChange={(e) => setEditForm({ ...editForm, reorderThreshold: e.target.value })}
+                  className="w-full h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-frame)] px-3"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" type="button" onClick={() => setEditingMed(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="emerald">
+                Save Medicine Changes
               </Button>
             </div>
           </form>

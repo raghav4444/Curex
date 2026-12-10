@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Button, StatusBadge } from "@aetherrx/ui";
 import { formatInrFromPaise, PLATFORM_PLANS } from "@aetherrx/config";
 import { apiFetch } from "@/lib/clientApi";
+import { ShieldCheck, KeyRound, Download, Clock } from "lucide-react";
 
 export default function SettingsAndBillingPage() {
   const [store, setStore] = useState<{
@@ -24,19 +25,36 @@ export default function SettingsAndBillingPage() {
   const [invoices, setInvoices] = useState<Array<{ id: string; invoiceNumber: string; totalPaise: number; status: string; createdAt: string }>>([]);
   const [staffInvite, setStaffInvite] = useState({ name: "", email: "", role: "PHARMACIST" });
   const [ticketForm, setTicketForm] = useState({ subject: "", message: "" });
+  const [recentLogins, setRecentLogins] = useState<
+    Array<{
+      id: string;
+      success: boolean;
+      suspicious: boolean;
+      ipAddress: string | null;
+      createdAt: string;
+    }>
+  >([]);
+  const [pwForm, setPwForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [pwError, setPwError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
   async function loadSettings() {
-    const [cur, stf, bil] = await Promise.all([
+    const [cur, stf, bil, sess] = await Promise.all([
       apiFetch<{ store: typeof store; domains: typeof domains }>("/api/v1/stores/current"),
       apiFetch<{ staff: typeof staff }>("/api/v1/staff"),
       apiFetch<{ subscription: typeof sub; invoices: typeof invoices }>("/api/v1/billing/subscriptions"),
+      apiFetch<{ recentLogins?: typeof recentLogins }>("/api/v1/auth/session"),
     ]);
     setStore(cur.store);
     setDomains(cur.domains);
     setStaff(stf.staff);
     setSub(bil.subscription);
     setInvoices(bil.invoices);
+    setRecentLogins(sess.recentLogins ?? []);
   }
 
   useEffect(() => {
@@ -83,6 +101,30 @@ export default function SettingsAndBillingPage() {
     });
     setTicketForm({ subject: "", message: "" });
     setMsg("Support ticket dispatched to AetherRx Platform Operations.");
+  }
+
+  async function handlePasswordChange(e: React.FormEvent) {
+    e.preventDefault();
+    setPwError(null);
+    setMsg(null);
+    if (pwForm.newPassword !== pwForm.confirmPassword) {
+      setPwError("New password and confirmation do not match.");
+      return;
+    }
+    try {
+      await apiFetch("/api/v1/auth/security", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "change_password",
+          currentPassword: pwForm.currentPassword,
+          newPassword: pwForm.newPassword,
+        }),
+      });
+      setPwForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setMsg("Account password updated cleanly and logged in the audit chain.");
+    } catch (err) {
+      setPwError((err as Error).message);
+    }
   }
 
   return (
@@ -242,7 +284,7 @@ export default function SettingsAndBillingPage() {
       </div>
 
       {/* Support Escalation */}
-      <form onSubmit={createTicket} className="grid md:grid-cols-12 gap-6">
+      <form onSubmit={createTicket} className="grid md:grid-cols-12 gap-6 pb-8 border-b border-[var(--border-hairline)]">
         <div className="md:col-span-4 space-y-1">
           <h2 className="text-[16px] font-semibold">Platform Support Desk</h2>
           <p className="text-[13px] text-[var(--ink-muted)]">
@@ -270,6 +312,110 @@ export default function SettingsAndBillingPage() {
           </Button>
         </div>
       </form>
+
+      {/* Account Password, Login History & Backups */}
+      <div className="grid md:grid-cols-12 gap-6">
+        <div className="md:col-span-4 space-y-2">
+          <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--accent-emerald)]">
+            <ShieldCheck className="h-4 w-4" />
+            Security &amp; Backups
+          </div>
+          <h2 className="text-[16px] font-semibold">Password, Login History &amp; Exports</h2>
+          <p className="text-[13px] text-[var(--ink-muted)]">
+            Rotate credentials, audit recent sign-ins, and download verifiable inventory backups.
+          </p>
+          <div className="pt-2 flex flex-wrap gap-2">
+            <a href="/api/v1/reports/inventory?format=csv&days=90">
+              <Button variant="secondary" size="sm" type="button">
+                <Download className="h-3.5 w-3.5" />
+                Export CSV Backup
+              </Button>
+            </a>
+            <a href="/api/v1/reports/inventory?format=json&days=90">
+              <Button variant="secondary" size="sm" type="button">
+                <Download className="h-3.5 w-3.5" />
+                JSON Snapshot
+              </Button>
+            </a>
+          </div>
+        </div>
+
+        <div className="md:col-span-8 space-y-6 text-[13px]">
+          <form
+            onSubmit={handlePasswordChange}
+            className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-frame)]/60 p-5 space-y-3"
+          >
+            <div className="flex items-center gap-2 font-semibold text-[14px]">
+              <KeyRound className="h-4 w-4 text-[var(--accent-emerald)]" />
+              Change Account Password
+            </div>
+            {pwError && (
+              <div className="rounded-xl border border-[#F6C5C0] bg-[#FDECEB] px-3 py-2 text-[12.5px] text-[#9E261A]">
+                {pwError}
+              </div>
+            )}
+            <div className="grid sm:grid-cols-3 gap-2.5">
+              <input
+                type="password"
+                required
+                placeholder="Current password"
+                value={pwForm.currentPassword}
+                onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
+                className="h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-sheet)] px-3"
+              />
+              <input
+                type="password"
+                required
+                placeholder="New password (10+ chars)"
+                value={pwForm.newPassword}
+                onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
+                className="h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-sheet)] px-3"
+              />
+              <input
+                type="password"
+                required
+                placeholder="Confirm new password"
+                value={pwForm.confirmPassword}
+                onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })}
+                className="h-9 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-sheet)] px-3"
+              />
+            </div>
+            <Button type="submit" variant="emerald" size="sm">
+              Update Password
+            </Button>
+          </form>
+
+          <div className="rounded-2xl border border-[var(--border-hairline)] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[var(--border-hairline)] bg-[var(--bg-frame)]/50 flex items-center gap-2 font-semibold">
+              <Clock className="h-4 w-4 text-[var(--accent-emerald)]" />
+              Recent Login History
+            </div>
+            {recentLogins.length === 0 ? (
+              <div className="p-4 text-[var(--ink-muted)]">No recent login history records.</div>
+            ) : (
+              <div className="divide-y divide-[var(--border-hairline)]">
+                {recentLogins.map((entry) => (
+                  <div key={entry.id} className="px-4 py-2.5 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-mono text-[12px]">
+                        IP {entry.ipAddress ?? "127.0.0.1"}
+                      </div>
+                      <div className="text-[11.5px] text-[var(--ink-muted)]">
+                        {new Date(entry.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST
+                      </div>
+                    </div>
+                    <StatusBadge
+                      tone={entry.suspicious ? "danger" : entry.success ? "emerald" : "amber"}
+                    >
+                      {entry.suspicious ? "Flagged" : entry.success ? "Verified" : "Failed"}
+                    </StatusBadge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

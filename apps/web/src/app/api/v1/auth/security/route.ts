@@ -9,6 +9,10 @@ import {
 } from "@aetherrx/database";
 import {
   hashPassword,
+  verifyPassword,
+  verifyCsrfToken,
+  appendAuditEvent,
+  GUEST_CUSTOMER_EMAIL,
   hashToken,
   generateBase32Secret,
   verifyTotpCode,
@@ -124,6 +128,56 @@ export async function POST(req: Request) {
     });
     if (!verified) return apiError(400, "INVALID_MFA_CODE", "TOTP verification failed");
     return NextResponse.json({ mfaEnabled: true });
+  }
+
+  if (action === "change_password") {
+    const csrfHeader = req.headers.get("x-csrf-token");
+    if (!verifyCsrfToken(ctx.session.csrfSecret, csrfHeader)) {
+      return apiError(403, "INVALID_CSRF", "Missing or invalid CSRF token");
+    }
+    if (ctx.user.email === GUEST_CUSTOMER_EMAIL) {
+      return apiError(403, "FORBIDDEN", "Guest demo accounts cannot change credentials");
+    }
+    const currentPassword = String(body.currentPassword ?? "");
+    const newPassword = String(body.newPassword ?? "");
+    if (newPassword.length < 10 || !/[A-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      return apiError(
+        400,
+        "WEAK_PASSWORD",
+        "New password must be at least 10 characters with an uppercase letter and number."
+      );
+    }
+
+    const ok = await withPlatformTransaction(async (db) => {
+      const rows = await db
+        .select({ id: users.id, passwordHash: users.passwordHash })
+        .from(users)
+        .where(eq(users.id, ctx.user.id))
+        .limit(1);
+      const u = rows[0];
+      if (!u || !verifyPassword(currentPassword, u.passwordHash)) return false;
+      await db
+        .update(users)
+        .set({ passwordHash: hashPassword(newPassword) })
+        .where(eq(users.id, ctx.user.id));
+      return true;
+    });
+
+    if (!ok) {
+      return apiError(401, "INVALID_CREDENTIALS", "Current password did not match.");
+    }
+
+    await appendAuditEvent({
+      storeId: ctx.activeStoreId,
+      actorUserId: ctx.user.id,
+      actorRole: ctx.activeStoreRole ?? ctx.user.platformRole,
+      action: "USER_PASSWORD_CHANGED",
+      entityType: "users",
+      entityId: ctx.user.id,
+      payload: { email: ctx.user.email },
+    });
+
+    return NextResponse.json({ changed: true });
   }
 
   if (action === "update_locale") {

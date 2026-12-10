@@ -35,8 +35,7 @@ export default function LoginPage() {
         rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
           ? rawNext
           : "/s/arogya-care";
-      router.push(safeTarget);
-      router.refresh();
+      window.location.assign(safeTarget);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -102,9 +101,28 @@ export default function LoginPage() {
     setError(null);
   }
 
+  async function handleQuickDemoOwner() {
+    setError(null);
+    setSubmitting(true);
+    try {
+      await apiFetch("/api/v1/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: "owner@arogyacare.in",
+          password: "AetherRx#2026",
+        }),
+      });
+      window.location.assign("/dashboard");
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-[var(--bg-frame)] text-[var(--ink-primary)] grid lg:grid-cols-12">
-      <div className="lg:col-span-5 bg-[#071D1A] text-[#EFF8F4] p-8 sm:p-12 flex flex-col justify-between gap-10">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--bg-frame)] text-[var(--ink-primary)] grid lg:grid-cols-12">
+      <div className="min-w-0 lg:col-span-5 bg-[#071D1A] text-[#EFF8F4] p-5 sm:p-12 flex flex-col justify-between gap-8 sm:gap-10">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
             <BrandMark className="h-8 w-8" />
@@ -123,40 +141,52 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#1B3E37] bg-[#0C2722] p-5 space-y-3 text-[13px]">
-          <div className="font-medium text-[#C7F36B]">Seeded Workspace Accounts</div>
+        <div className="rounded-2xl border border-[#1B3E37] bg-[#0C2722] p-4 sm:p-5 space-y-3 text-[13px] min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-medium text-[#C7F36B]">Seeded Workspace Accounts</span>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleQuickDemoOwner}
+              data-testid="login-demo-admin-button"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#C7F36B] text-[#071D1A] px-2.5 py-1 text-[11.5px] font-semibold hover:opacity-90 cursor-pointer disabled:opacity-60"
+            >
+              1-Click Demo Admin Panel
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
           <div className="grid gap-2">
             <button
               type="button"
               onClick={() => fillSandboxAccount("owner@arogyacare.in")}
-              className="text-left rounded-xl border border-[#1D443C] px-3 py-2 hover:bg-[#12332C] transition-colors cursor-pointer"
+              className="min-w-0 text-left rounded-xl border border-[#1D443C] px-3 py-2 hover:bg-[#12332C] transition-colors cursor-pointer"
             >
               <div className="font-medium">Store Owner · Arogya Care (Bengaluru)</div>
-              <div className="font-mono text-[12px] text-[#98BDB3]">owner@arogyacare.in</div>
+              <div className="font-mono text-[12px] text-[#98BDB3] break-words">owner@arogyacare.in</div>
             </button>
             <button
               type="button"
               onClick={() => fillSandboxAccount("pharmacist@arogyacare.in")}
-              className="text-left rounded-xl border border-[#1D443C] px-3 py-2 hover:bg-[#12332C] transition-colors cursor-pointer"
+              className="min-w-0 text-left rounded-xl border border-[#1D443C] px-3 py-2 hover:bg-[#12332C] transition-colors cursor-pointer"
             >
               <div className="font-medium">Pharmacist · Arogya Care</div>
-              <div className="font-mono text-[12px] text-[#98BDB3]">pharmacist@arogyacare.in</div>
+              <div className="font-mono text-[12px] text-[#98BDB3] break-words">pharmacist@arogyacare.in</div>
             </button>
             <button
               type="button"
               onClick={() => fillSandboxAccount("owner@pranaapothecary.in")}
-              className="text-left rounded-xl border border-[#1D443C] px-3 py-2 hover:bg-[#12332C] transition-colors cursor-pointer"
+              className="min-w-0 text-left rounded-xl border border-[#1D443C] px-3 py-2 hover:bg-[#12332C] transition-colors cursor-pointer"
             >
               <div className="font-medium">Store Owner · Prana Botanical (Mumbai)</div>
-              <div className="font-mono text-[12px] text-[#98BDB3]">owner@pranaapothecary.in</div>
+              <div className="font-mono text-[12px] text-[#98BDB3] break-words">owner@pranaapothecary.in</div>
             </button>
             <button
               type="button"
               onClick={() => fillSandboxAccount("superadmin@aetherrx.in", true)}
-              className="text-left rounded-xl border border-[#1D443C] px-3 py-2 hover:bg-[#12332C] transition-colors cursor-pointer"
+              className="min-w-0 text-left rounded-xl border border-[#1D443C] px-3 py-2 hover:bg-[#12332C] transition-colors cursor-pointer"
             >
               <div className="font-medium">Platform Super Admin (MFA Required)</div>
-              <div className="font-mono text-[12px] text-[#98BDB3]">
+              <div className="font-mono text-[12px] text-[#98BDB3] break-all">
                 superadmin@aetherrx.in · TOTP Secret: JBSWY3DPEHPK3PXP
               </div>
             </button>
@@ -164,15 +194,15 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="lg:col-span-7 flex flex-col justify-between p-6 sm:p-12">
-        <div className="flex items-center justify-between">
+      <div className="min-w-0 lg:col-span-7 flex flex-col justify-between p-5 sm:p-12">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link href="/" className="text-[13px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)]">
             ← Back to platform
           </Link>
           <ThemeLocaleBar />
         </div>
 
-        <div className="mx-auto w-full max-w-[440px] rounded-[24px] border border-[var(--border-hairline)] bg-[var(--bg-sheet)] p-7 sm:p-9 space-y-6 my-8">
+        <div className="mx-auto w-full max-w-[440px] rounded-[24px] border border-[var(--border-hairline)] bg-[var(--bg-sheet)] p-5 sm:p-9 space-y-6 my-8">
           <div className="space-y-1.5">
             <h2 className="text-[24px] font-semibold tracking-tight">
               {resetMode ? "Reset account password" : "Account sign in"}

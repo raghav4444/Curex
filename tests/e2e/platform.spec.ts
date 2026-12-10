@@ -77,6 +77,18 @@ test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
     await expect(page.getByTestId("apothecary-stage-copy")).toHaveAttribute("data-side", "left");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText(/Verified Drug Licence/i)).toBeVisible();
+
+    // Test interactive Beat 0 rack hotspot & sliding specimen selector
+    const hotspot1 = page.getByTestId("rack-hotspot-1");
+    await expect(hotspot1).toBeVisible();
+    await hotspot1.click();
+    await expect(page.getByRole("tab", { selected: true })).toContainText("#02");
+
+    const homeOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(homeOverflow).toBe(false);
+
     if (SHOT_DIR) {
       await page.screenshot({
         path: `${SHOT_DIR}/storefront-home-${testInfo.project.name}.png`,
@@ -164,7 +176,10 @@ test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(page.getByText("FEFO Batch Expiry Horizon")).toBeVisible();
     await expect(page.getByText("Inventory Movement Velocity")).toBeVisible();
-    await page.locator(".recharts-wrapper").waitFor({ state: "visible" }).catch(() => {});
+    await expect(page.getByText("Stock Availability Distribution")).toBeVisible();
+    await expect(page.getByText("Medicines by Category")).toBeVisible();
+    await expect(page.getByText(/Statutory Licence/i)).toBeVisible();
+    await page.locator(".recharts-wrapper").first().waitFor({ state: "visible" }).catch(() => {});
     if (SHOT_DIR) {
       await page.screenshot({
         path: `${SHOT_DIR}/dashboard-${testInfo.project.name}.png`,
@@ -172,9 +187,13 @@ test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
       });
     }
 
-    // Navigate to Medicines
+    // Navigate to Medicines & test Category Bento + Edit Modal
     await page.goto("/dashboard/medicines");
     await expect(page.getByText("Glycomet-SR 500")).toBeVisible();
+    await page.getByTestId("category-bento-all").click();
+    await page.getByRole("button", { name: "Edit" }).first().click();
+    await expect(page.getByRole("heading", { name: "Edit Medicine Details" })).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
 
     // Open Website Studio and test live preview toggle
     await page.goto("/dashboard/studio");
@@ -226,7 +245,7 @@ test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
     // 1. Login page Guest button navigates to storefront with persisted Guest session
     await page.goto("/login");
     await page.getByTestId("login-guest-button").click();
-    await expect(page).toHaveURL(/\/s\/arogya-care/);
+    await expect(page).toHaveURL(/\/s\/arogya-care/, { timeout: 15_000 });
 
     if (testInfo.project.name === "desktop-chromium") {
       await expect(page.getByTestId("storefront-guest-badge")).toContainText("Guest Visitor");
@@ -254,5 +273,28 @@ test.describe("AetherRx Full Platform End-to-End Acceptance", () => {
     // 2. Verify guest session stays locked out of admin dashboard
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("Responsive zero horizontal overflow across compact mobile (360px), tablet (820px), and desktop (1440px)", async ({
+    page,
+  }, testInfo) => {
+    if (testInfo.project.name !== "desktop-chromium") return;
+
+    const viewports = [
+      { width: 360, height: 780 },
+      { width: 820, height: 1180 },
+      { width: 1440, height: 900 },
+    ];
+    for (const vp of viewports) {
+      await page.setViewportSize(vp);
+      for (const url of ["/", "/s/arogya-care", "/login"]) {
+        await page.goto(url);
+        await expect(page.locator("h1").first()).toBeVisible();
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth + 2
+        );
+        expect(overflow, `Overflow detected on ${url} at ${vp.width}x${vp.height}`).toBe(false);
+      }
+    }
   });
 });

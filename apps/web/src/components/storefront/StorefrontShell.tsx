@@ -169,7 +169,7 @@ export function StorefrontShell({
             })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {sessionUser ? (
               <div className="hidden sm:flex items-center gap-1.5">
                 <span
@@ -265,7 +265,23 @@ export function StorefrontShell({
                 {item.label}
               </Link>
             ))}
-            <div className="pt-2 border-t border-black/10 dark:border-white/10">
+            <div className="pt-2 border-t border-black/10 dark:border-white/10 space-y-2">
+              <a
+                href={`tel:${store.phone}`}
+                onClick={() => setMobileOpen(false)}
+                className="w-full flex items-center justify-center gap-2 h-10 px-4 rounded-xl text-[14px] font-medium text-white"
+                style={{ backgroundColor: theme.primaryColor }}
+              >
+                <Phone className="h-4 w-4" />
+                Call Store · {store.phone}
+              </a>
+              <Link
+                href="/dashboard"
+                onClick={() => setMobileOpen(false)}
+                className="w-full flex items-center justify-center gap-2 h-10 px-4 rounded-xl text-[13.5px] font-medium border border-current/20"
+              >
+                Admin Panel
+              </Link>
               {sessionUser ? (
                 <div className="flex items-center justify-between px-3 py-2">
                   <span className="text-[13px] font-medium inline-flex items-center gap-1.5">
@@ -352,6 +368,9 @@ export function StorefrontShell({
                     {item.label}
                   </Link>
                 ))}
+                <Link href="/dashboard" className="text-[#C7F36B] font-medium hover:underline">
+                  Store Admin Panel →
+                </Link>
               </div>
             </div>
           </div>

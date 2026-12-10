@@ -125,10 +125,15 @@ export default async function MarketingHomePage() {
             <a href="#plans" className="hover:text-[var(--ink-primary)] transition-colors">
               Plans
             </a>
+            <Link href="/dashboard" className="font-medium text-[var(--ink-primary)] hover:text-[var(--accent-emerald)] transition-colors">
+              Admin Panel
+            </Link>
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <ThemeLocaleBar />
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="hidden sm:block">
+              <ThemeLocaleBar />
+            </div>
             <GuestHeaderControls initialUser={initialUser} />
             <Link
               href="/register"
@@ -152,24 +157,24 @@ export default async function MarketingHomePage() {
           secondaryCta={{ label: "Explore Arogya Care Demo", href: `/s/${showcaseSlug}` }}
           specimens={marketingSpecimens}
           telemetryStrip={
-            <div className="grid grid-cols-3 gap-3 pt-4 border-t border-[var(--border-hairline)]">
+            <div className="grid grid-cols-3 gap-3 pt-4 border-t border-white/20 text-white">
               <div>
-                <div className="text-[20px] sm:text-[22px] font-semibold tabular-nums">
+                <div className="text-[20px] sm:text-[22px] font-semibold tabular-nums text-white">
                   {platformStats.verifiedStores.length}
                 </div>
-                <div className="text-[12px] text-[var(--ink-muted)]">Published storefronts</div>
+                <div className="text-[12px] text-white/75">Published storefronts</div>
               </div>
               <div>
-                <div className="text-[20px] sm:text-[22px] font-semibold tabular-nums">
+                <div className="text-[20px] sm:text-[22px] font-semibold tabular-nums text-white">
                   {platformStats.totalMedicines}
                 </div>
-                <div className="text-[12px] text-[var(--ink-muted)]">Batch-tracked SKUs</div>
+                <div className="text-[12px] text-white/75">Batch-tracked SKUs</div>
               </div>
               <div>
-                <div className="text-[20px] sm:text-[22px] font-semibold tabular-nums">
+                <div className="text-[20px] sm:text-[22px] font-semibold tabular-nums text-white">
                   {platformStats.verifiedLicencesCount}
                 </div>
-                <div className="text-[12px] text-[var(--ink-muted)]">Verified licences</div>
+                <div className="text-[12px] text-white/75">Verified licences</div>
               </div>
             </div>
           }

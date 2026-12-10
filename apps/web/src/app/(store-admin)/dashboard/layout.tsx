@@ -1,7 +1,13 @@
 import React from "react";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
-import { withPlatformTransaction, stores } from "@aetherrx/database";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import {
+  withPlatformTransaction,
+  withTenantTransaction,
+  stores,
+  enquiries,
+  reservations,
+} from "@aetherrx/database";
 import { getServerAuthContext } from "@/lib/http";
 import { GUEST_CUSTOMER_EMAIL } from "@aetherrx/auth";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -44,6 +50,25 @@ export default async function StoreAdminLayout({
 
   if (!store) redirect("/onboarding");
 
+  const pendingEnquiriesCount = await withTenantTransaction(ctx.activeStoreId!, async (tx) => {
+    const [enqCount, resCount] = await Promise.all([
+      tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(enquiries)
+        .where(and(eq(enquiries.storeId, store.id), inArray(enquiries.status, ["NEW", "IN_PROGRESS"]))),
+      tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(reservations)
+        .where(
+          and(
+            eq(reservations.storeId, store.id),
+            inArray(reservations.status, ["PENDING_VERIFICATION", "READY_FOR_PICKUP"])
+          )
+        ),
+    ]);
+    return (enqCount[0]?.count ?? 0) + (resCount[0]?.count ?? 0);
+  });
+
   return (
     <AdminShell
       meta={{
@@ -55,6 +80,7 @@ export default async function StoreAdminLayout({
         userName: ctx.user.name,
         userRole: ctx.activeStoreRole,
         isSuperAdmin: ctx.user.platformRole === "SUPER_ADMIN",
+        pendingEnquiriesCount,
       }}
     >
       {children}

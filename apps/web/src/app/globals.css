@@ -53,6 +53,21 @@ code, pre, .font-mono {
   font-variant-numeric: tabular-nums;
 }
 
+@keyframes specimenFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-specimen-enter {
+  animation: specimenFadeUp 280ms var(--ease-ui-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
